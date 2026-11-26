@@ -4,6 +4,7 @@ const { Client, GatewayIntentBits, Collection, Events } = require('discord.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const config = require('./config');
+const { installerObservateurLogs } = require('./observateur-logs');
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
@@ -19,6 +20,7 @@ for (const file of fs.readdirSync(commandsPath).filter((f) => f.endsWith('.js'))
 
 client.once(Events.ClientReady, (c) => {
   console.log(`Connecté en tant que ${c.user.tag}`);
+  installerObservateurLogs(client);
 });
 
 client.on(Events.GuildMemberAdd, async (member) => {

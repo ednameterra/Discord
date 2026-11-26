@@ -27,6 +27,7 @@ cp .env.example .env
 | `DISCORD_CLIENT_ID` | ID de l'application (portail développeur → General Information) |
 | `DISCORD_GUILD_ID` | ID du serveur (activer le mode développeur Discord → clic droit sur le serveur → Copier l'identifiant) |
 | `WELCOME_CHANNEL_ID` | Salon où le message de bienvenue est envoyé |
+| `LOG_CHANNEL_ID` | Salon privé (#logs) recevant le journal de modération : arrivées, départs, messages supprimés, validations |
 | `ROLE_A_VERIFIER_ID` | Rôle attribué automatiquement aux nouveaux·elles membres |
 | `ROLE_MEMBRE_ID` | Rôle attribué lors de la validation par un·e modérateurice |
 
@@ -39,6 +40,7 @@ cp .env.example .env
 - `/setup` — crée les rôles « À vérifier » et « Membre » (requis au premier lancement)
 - `/remodelage` — crée les rôles, catégories et salons du plan LFI (`src/plan-serveur.js`) : idempotent, ignore ce qui existe déjà, ne supprime rien
 - **Accueil** — un·e nouveau·elle membre reçoit le rôle « À vérifier » et un message de bienvenue est envoyé
+- **Journal de modération** — chaque arrivée, départ, message supprimé et validation est loggé dans `#logs` (configurer `LOG_CHANNEL_ID`, salon à accès restreint aux modérateurices)
 - `/valider @membre` — réservé aux modérateurices (« Gérer les rôles ») : retire « À vérifier » et attribue « Membre »
 
 ### Utilisation
