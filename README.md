@@ -36,6 +36,7 @@ cp .env.example .env
 ### Fonctionnalités
 
 - `/ping` — vérifie que le bot répond (latence)
+- `/setup` — crée les rôles « À vérifier » et « Membre », les positionne sous le rôle du bot et affiche les IDs à copier dans le `.env` (requis au premier lancement)
 - **Accueil** — un·e nouveau·elle membre reçoit le rôle « À vérifier » et un message de bienvenue est envoyé
 - `/valider @membre` — réservé aux modérateurices (« Gérer les rôles ») : retire « À vérifier » et attribue « Membre »
 
@@ -57,6 +58,15 @@ Les tokens et identifiants ne sont **jamais** commités : ils vivent dans `.env`
 - `.env.example` documente les variables attendues, sans les valeurs.
 - Si un token Discord a été commité par accident : le révoquer immédiatement sur
   <https://discord.com/developers/applications> puis purger l'historique.
+
+## Relais Git → Discord
+
+Le workflow `notify-discord.yml` envoie un message automatique dans un salon Discord à chaque push sur main et à chaque PR ouverte/mergée/fermée.
+
+Configuration (une fois) :
+
+1. Discord : Paramètres du serveur → Intégrations → Webhooks → **Nouveau webhook** → choisir le salon → **Copier l'URL du webhook**
+2. GitHub : Settings du dépôt → Secrets and variables → Actions → **New repository secret** → nom : `DISCORD_WEBHOOK_URL`, valeur : l'URL copiée (jamais commitée dans le code)
 
 ## Liens
 

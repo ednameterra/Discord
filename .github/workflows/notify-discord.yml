@@ -1,0 +1,41 @@
+name: Notifier Discord
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, closed]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envoyer la notification
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          PR: ${{ github.event.pull_request.merged }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL non configuré — notification ignorée"
+            exit 0
+          fi
+          REPO="${GITHUB_REPOSITORY}"
+          ACTOR="${GITHUB_ACTOR}"
+          if [ "$EVENT" = "pull_request" ]; then
+            URL="https://github.com/${REPO}/pull/${{ github.event.number }}"
+            if [ "$ACTION" = "closed" ] && [ "$PR" = "true" ]; then
+              MESSAGE="✅ PR #${{ github.event.number }} mergée — ${{ github.event.pull_request.title }}"
+            elif [ "$ACTION" = "closed" ]; then
+              MESSAGE="❌ PR #${{ github.event.number }} fermée sans merge — ${{ github.event.pull_request.title }}"
+            else
+              MESSAGE="📥 PR #${{ github.event.number }} ouverte — ${{ github.event.pull_request.title }}"
+            fi
+          else
+            URL="https://github.com/${REPO}/commit/${GITHUB_SHA}"
+            MESSAGE="🚀 Nouveau push sur main — ${GITHUB_SHA::7}"
+          fi
+          curl -sS -o /dev/null -X POST "$DISCORD_WEBHOOK_URL" \
+            -H 'Content-Type: application/json' \
+            -d "{\"content\": \"**${REPO}** — ${MESSAGE} (par ${ACTOR})\n${URL}\"}"
