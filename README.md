@@ -30,6 +30,7 @@ cp .env.example .env
 | `LOG_CHANNEL_ID` | Salon privé (#logs) recevant le journal de modération : arrivées, départs, messages supprimés, validations |
 | `ACTUALITES_CHANNEL_ID` | Salon (#actualites) où le relais RSS publie les actualités |
 | `RSS_FEED_URLS` | Flux RSS à relayer, séparés par des virgules (vide = relais désactivé) |
+| `AGENDA_CHANNEL_ID` | Salon (#agenda) où sont publiés les événements à venir des groupes Action Populaire |
 | `ROLE_A_VERIFIER_ID` | Rôle attribué automatiquement aux nouveaux·elles membres |
 | `ROLE_MEMBRE_ID` | Rôle attribué lors de la validation par un·e modérateurice |
 
@@ -45,6 +46,7 @@ cp .env.example .env
 - **Journal de modération** — chaque arrivée, départ, message supprimé et validation est loggé dans `#logs` (configurer `LOG_CHANNEL_ID`, salon à accès restreint aux modérateurices)
 - **`/sondage`** — sondage à 2-4 choix, vote par réactions
 - **Relais RSS** — publie dans `#actualites` les nouveaux articles des flux configurés (`RSS_FEED_URLS`), vérifiés toutes les heures
+- **Relais Action Populaire** — publie dans `#agenda` les événements à venir des 8 groupes AP de la circonscription (`src/groupes-ap.js`), via l'API officielle `api/groupes/<id>/evenements/`, vérifiés toutes les heures
 - `/valider @membre` — réservé aux modérateurices (« Gérer les rôles ») : retire « À vérifier » et attribue « Membre »
 
 ### Utilisation
