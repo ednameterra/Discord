@@ -47,6 +47,21 @@ npm run deploy   # enregistre les slash commands sur le serveur
 npm start        # démarre le bot
 ```
 
+### Exporter le serveur
+
+Avant un remaniement du serveur :
+
+```bash
+npm run export
+```
+
+Écrit dans `exports/<date>-<serveur>/` :
+
+- `structure.json` — nom, catégories, rôles (avec couleurs et effectifs), salons
+- un fichier Markdown par salon texte — chaque message avec auteur, date, contenu, liens des fichiers joints
+
+Prérequis : activer **« Message Content Intent »** sur le portail développeur (onglet Bot). Les salons interdits au bot sont ignorés. Le dossier `exports/` est ignoré par git (données personnelles des membres) : il reste sur la machine locale — le copier ailleurs pour une sauvegarde.
+
 ### Ajouter une commande
 
 Créer un fichier dans `src/commands/` qui exporte `data` (SlashCommandBuilder) et `execute(interaction)` — reprise automatiquement au démarrage.
