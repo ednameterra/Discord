@@ -1,6 +1,6 @@
 require('dotenv').config();
 
-const { Client, GatewayIntentBits, ChannelType, PermissionFlagsBits } = require('discord.js');
+const { Client, GatewayIntentBits, ChannelType, PermissionFlagsBits, Events } = require('discord.js');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -44,7 +44,7 @@ async function exportChannel(channel, outDir) {
   return count;
 }
 
-client.once('ready', async () => {
+client.once(Events.ClientReady, async () => {
   const guild = client.guilds.cache.get(process.env.DISCORD_GUILD_ID);
   if (!guild) {
     console.error('Serveur introuvable : vérifie DISCORD_GUILD_ID.');
