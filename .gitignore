@@ -163,6 +163,9 @@ Thumbs.db
 .vscode/
 *.swp
 
+# Exports du serveur (données personnelles des membres — ne pas commiter)
+exports/
+
 # Config locale
 config.json
 config.local.json
