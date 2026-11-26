@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, PermissionFlagsBits, ChannelType } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, ChannelType, MessageFlags } = require('discord.js');
 const plan = require('../plan-serveur');
 
 module.exports = {
@@ -7,24 +7,29 @@ module.exports = {
     .setDescription("Crée les rôles, catégories et salons du plan LFI (n'écrase rien : ignore ce qui existe déjà)")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   async execute(interaction) {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const guild = interaction.guild;
-    const crees = { roles: [], salons: [], categories: [] };
-    const existants = { roles: [], salons: [], categories: [] };
+    const crees = [];
+    const existants = [];
+    const echecs = [];
 
     for (const rolePlan of plan.roles) {
       const existing = guild.roles.cache.find((r) => r.name === rolePlan.nom);
       if (existing) {
-        existants.roles.push(rolePlan.nom);
+        existants.push(`rôle ${rolePlan.nom}`);
         continue;
       }
-      await guild.roles.create({
-        name: rolePlan.nom,
-        color: rolePlan.couleur,
-        permissions: rolePlan.permissions,
-        reason: 'Remodelage LFI',
-      });
-      crees.roles.push(rolePlan.nom);
+      try {
+        await guild.roles.create({
+          name: rolePlan.nom,
+          color: rolePlan.couleur,
+          permissions: rolePlan.permissions,
+          reason: 'Remodelage LFI',
+        });
+        crees.push(`rôle ${rolePlan.nom}`);
+      } catch (error) {
+        echecs.push(`rôle ${rolePlan.nom} : ${error.message}`);
+      }
     }
 
     for (const catPlan of plan.categories) {
@@ -32,39 +37,47 @@ module.exports = {
         (c) => c.type === ChannelType.GuildCategory && c.name === catPlan.nom,
       );
       if (category) {
-        existants.categories.push(catPlan.nom);
+        existants.push(`catégorie ${catPlan.nom}`);
       } else {
-        category = await guild.channels.create({ name: catPlan.nom, type: ChannelType.GuildCategory, reason: 'Remodelage LFI' });
-        crees.categories.push(catPlan.nom);
+        try {
+          category = await guild.channels.create({ name: catPlan.nom, type: ChannelType.GuildCategory, reason: 'Remodelage LFI' });
+          crees.push(`catégorie ${catPlan.nom}`);
+        } catch (error) {
+          echecs.push(`catégorie ${catPlan.nom} : ${error.message}`);
+          continue;
+        }
       }
 
       for (const salonPlan of catPlan.salons) {
         const type = salonPlan.type ?? ChannelType.GuildText;
         const existing = category.children.cache.find((c) => c.name === salonPlan.nom);
         if (existing) {
-          existants.salons.push(salonPlan.nom);
+          existants.push(`salon #${salonPlan.nom}`);
           continue;
         }
-        await guild.channels.create({
-          name: salonPlan.nom,
-          type,
-          topic: salonPlan.sujet,
-          parent: category.id,
-          reason: 'Remodelage LFI',
-        });
-        crees.salons.push(`${catPlan.nom} → ${salonPlan.nom}`);
+        try {
+          await guild.channels.create({
+            name: salonPlan.nom,
+            type,
+            topic: salonPlan.sujet,
+            parent: category.id,
+            reason: 'Remodelage LFI',
+          });
+          crees.push(`salon #${salonPlan.nom} (${catPlan.nom})`);
+        } catch (error) {
+          echecs.push(`salon #${salonPlan.nom} : ${error.message}`);
+        }
       }
     }
 
     const lines = ['**Remodelage terminé**', ''];
-    if (crees.roles.length) lines.push(`🆕 Rôles créés : ${crees.roles.join(', ')}`);
-    if (existants.roles.length) lines.push(`✅ Rôles déjà présents : ${existants.roles.join(', ')}`);
-    if (crees.categories.length) lines.push(`🆕 Catégories créées : ${crees.categories.join(', ')}`);
-    if (existants.categories.length) lines.push(`✅ Catégories déjà présentes : ${existants.categories.join(', ')}`);
-    if (crees.salons.length) lines.push(`🆕 Salons créés :\n${crees.salons.map((s) => `• ${s}`).join('\n')}`);
-    if (existants.salons.length) lines.push(`✅ Salons déjà présents : ${existants.salons.join(', ')}`);
-    lines.push('');
-    lines.push('⚠️ Les anciens salons ne sont pas supprimés : supprime-les manuellement une fois le contenu migré.');
+    if (crees.length) lines.push(`🆕 Créés :\n${crees.map((s) => `• ${s}`).join('\n')}`);
+    if (existants.length) lines.push(`✅ Déjà présents :\n${existants.map((s) => `• ${s}`).join('\n')}`);
+    if (echecs.length) {
+      lines.push(`❌ Échecs :\n${echecs.map((s) => `• ${s}`).join('\n')}`);
+      lines.push('', '💡 Cause fréquente : une permission manquante sur le rôle LFI Lab (Gérer les rôles / salons / serveur / messages).');
+    }
+    lines.push('', '⚠️ Les anciens salons ne sont pas supprimés : supprime-les manuellement une fois le contenu migré.');
 
     await interaction.editReply(lines.join('\n'));
   },
