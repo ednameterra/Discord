@@ -19,6 +19,25 @@ npm install
 cp .env.example .env
 ```
 
+### Variables d'environnement
+
+| Variable | Description |
+| --- | --- |
+| `DISCORD_TOKEN` | Token du bot (portail développeur Discord → Bot → Reset Token) |
+| `DISCORD_CLIENT_ID` | ID de l'application (portail développeur → General Information) |
+| `DISCORD_GUILD_ID` | ID du serveur (activer le mode développeur Discord → clic droit sur le serveur → Copier l'identifiant) |
+
+### Utilisation
+
+```bash
+npm run deploy   # enregistre les slash commands sur le serveur
+npm start        # démarre le bot
+```
+
+### Ajouter une commande
+
+Créer un fichier dans `src/commands/` qui exporte `data` (SlashCommandBuilder) et `execute(interaction)` — reprise automatiquement au démarrage.
+
 ## Secrets
 
 Les tokens et identifiants ne sont **jamais** commités : ils vivent dans `.env` (ignoré par git).
