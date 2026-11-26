@@ -17,35 +17,30 @@ const HEADERS = {
 };
 
 async function sonder(nom, id) {
-  const url = `https://actionpopulaire.fr/groupes/${id}/`;
-  try {
-    const reponse = await fetch(url, { headers: HEADERS, redirect: 'follow' });
-    const html = await reponse.text();
-    console.log(`\n=== ${nom} — ${reponse.status} (${html.length} octets)`);
-
-    const titre = html.match(/<title>([^<]*)<\/title>/);
-    if (titre) console.log('  titre page:', titre[1].trim());
-
-    const liens = [...html.matchAll(/href="([^"]+)"/g)]
-      .map((m) => m[1])
-      .filter((l) => /evenem|agenda|activit|act\b/i.test(l))
-      .filter((l, i, a) => a.indexOf(l) === i)
-      .slice(0, 15);
-    liens.forEach((l) => console.log('  lien:', l));
-
-    const ics = [...html.matchAll(/href="([^"]*\.ics[^"]*)"/g)].map((m) => m[1]).slice(0, 3);
-    ics.forEach((l) => console.log('  ics:', l));
-
-    if (liens.length === 0 && ics.length === 0) {
-      console.log('  tous les liens uniques (30 max) :');
-      [...html.matchAll(/href="([^"]+)"/g)]
-        .map((m) => m[1])
-        .filter((l, i, a) => a.indexOf(l) === i && !/static|manifest|favicon/.test(l))
-        .slice(0, 30)
-        .forEach((l) => console.log('    ', l));
+  const base = `https://actionpopulaire.fr/api/groupes/${id}`;
+  const candidats = [
+    '/',
+    '/evenements/',
+    '/evenements_a_venir/',
+    '/evenements/upcoming/',
+    '/events/',
+    '/activites/',
+    '/agenda/',
+    '/publications/',
+  ];
+  for (const chemin of candidats) {
+    try {
+      const reponse = await fetch(base + chemin, { headers: { ...HEADERS, Accept: 'application/json' }, redirect: 'follow' });
+      const texte = await reponse.text();
+      let resume = texte.replace(/\s+/g, ' ').slice(0, 500);
+      try {
+        const json = JSON.parse(texte);
+        resume = JSON.stringify(json).slice(0, 500);
+      } catch {}
+      console.log(`${nom} ${chemin} — ${reponse.status} (${texte.length} octets) : ${resume}`);
+    } catch (error) {
+      console.log(`${nom} ${chemin} — ECHEC: ${error.message}`);
     }
-  } catch (error) {
-    console.log(`\n=== ${nom} — ECHEC: ${error.message}`);
   }
 }
 
