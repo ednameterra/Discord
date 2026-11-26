@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder, MessageFlags } = require('discord.js');
 const config = require('../config');
 
 module.exports = {
@@ -13,12 +13,23 @@ module.exports = {
   async execute(interaction) {
     const member = interaction.options.getMember('membre');
     if (!member) {
-      await interaction.reply({ content: 'Ce membre est introuvable sur le serveur.', ephemeral: true });
+      await interaction.reply({ content: 'Ce membre est introuvable sur le serveur.', flags: MessageFlags.Ephemeral });
       return;
     }
 
     await member.roles.remove(config.roles.aVerifier);
     await member.roles.add(config.roles.membre);
+
+    const salonLogs = interaction.guild.channels.cache.get(process.env.LOG_CHANNEL_ID);
+    if (salonLogs?.isTextBased()) {
+      await salonLogs.send({
+        embeds: [new EmbedBuilder()
+          .setColor(0x5865f2)
+          .setTitle('✅ Validation')
+          .setDescription(`<@${member.id}> a été validé·e par <@${interaction.user.id}>.`)
+          .setTimestamp()],
+      }).catch(() => {});
+    }
 
     await interaction.reply(`✅ ${member} a été validé·e et est maintenant **Membre**.`);
   },
