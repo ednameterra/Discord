@@ -17,26 +17,32 @@ const HEADERS = {
 };
 
 async function sonder(nom, id) {
-  const url = `https://actionpopulaire.fr/groupes/${id}/evenements/`;
+  const url = `https://actionpopulaire.fr/groupes/${id}/`;
   try {
     const reponse = await fetch(url, { headers: HEADERS, redirect: 'follow' });
     const html = await reponse.text();
     console.log(`\n=== ${nom} — ${reponse.status} (${html.length} octets)`);
 
-    const liens = [...html.matchAll(/href="([^"]*\/evenements\/[^"]+)"/g)]
+    const titre = html.match(/<title>([^<]*)<\/title>/);
+    if (titre) console.log('  titre page:', titre[1].trim());
+
+    const liens = [...html.matchAll(/href="([^"]+)"/g)]
       .map((m) => m[1])
+      .filter((l) => /evenem|agenda|activit|act\b/i.test(l))
       .filter((l, i, a) => a.indexOf(l) === i)
-      .slice(0, 10);
-    liens.forEach((l) => console.log('  événement:', l));
+      .slice(0, 15);
+    liens.forEach((l) => console.log('  lien:', l));
 
     const ics = [...html.matchAll(/href="([^"]*\.ics[^"]*)"/g)].map((m) => m[1]).slice(0, 3);
     ics.forEach((l) => console.log('  ics:', l));
 
-    const titre = html.match(/<title>([^<]*)<\/title>/);
-    if (titre) console.log('  titre page:', titre[1].trim());
-
     if (liens.length === 0 && ics.length === 0) {
-      console.log('  extrait:', html.replace(/\s+/g, ' ').slice(0, 400));
+      console.log('  tous les liens uniques (30 max) :');
+      [...html.matchAll(/href="([^"]+)"/g)]
+        .map((m) => m[1])
+        .filter((l, i, a) => a.indexOf(l) === i && !/static|manifest|favicon/.test(l))
+        .slice(0, 30)
+        .forEach((l) => console.log('    ', l));
     }
   } catch (error) {
     console.log(`\n=== ${nom} — ECHEC: ${error.message}`);
