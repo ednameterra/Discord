@@ -1,46 +1,114 @@
-# Héberger le bot 24/7 (Render)
+# Héberger le bot 24/7 (Oracle Cloud — gratuit à vie)
 
-Le bot ne vit que tant que `npm start` tourne sur ton PC. Avec Render (plan **gratuit**), le bot est déployé depuis GitHub et redémarre tout seul en cas de crash. Limite du plan gratuit : le service s'interrompt quelques minutes par jour ; le bot se reconnecte automatiquement ensuite.
+Oracle Cloud propose une offre **Always Free** pour une **durée illimitée** : 2 petites VM AMD (1/8 CPU, 1 Go RAM) ou 1 VM Arm Ampere A1 (jusqu'à 4 cœurs, 12 Go RAM). C'est largement suffisant pour le bot. Page officielle : <https://www.oracle.com/fr/cloud/free/>
 
-## 1. Créer le service
+**Conditions à connaître avant de s'inscrire :**
 
-- Va sur <https://render.com> → **Get Started** → **Sign up with GitHub** (autorise l'accès au dépôt)
-- **New +** → **Background Worker** ⚠️ (pas « Web Service » : un bot n'écoute pas sur HTTP ; Render tuerait un Web Service qui n'ouvre pas de port)
-- Sélectionne le dépôt **ednameterra/Discord** → **Connect**
+- Carte bancaire demandée pour vérification d'identité — **rien n'est débité** (réservation temporaire possible, supprimée sous 3-5 jours). Cartes virtuelles/prépayées refusées.
+- Un seul compte gratuit par personne.
+- Les 300 $ de crédit d'essai (30 jours) sont un bonus, pas une obligation : les services Always Free continuent après, indéfiniment.
 
-## 2. Configuration du service
+## 1. Créer le compte
 
-- **Name** : `lfi-lab-bot` (libre)
-- **Region** : Francfort (Frankfurt) — le plus proche de la France
-- **Runtime** : Node
-- **Build Command** : `npm install`
-- **Start Command** : `npm start`
-- **Instance Type** : Free
+- <https://www.oracle.com/fr/cloud/free/> → **Commencer gratuitement**
+- Choisir comme région de départ : **Paris** (eu-paris-1) ou Marseille — la plus proche, non modifiable ensuite
+- Valider l'e-mail, le téléphone, la carte bancaire (prélèvement de vérification remboursé)
 
-## 3. Variables d'environnement
+## 2. Créer la machine virtuelle
 
-- Section **Environment** → **Add Environment Variable** (une par ligne, mêmes valeurs que ton `.env` local) :
-  - `DISCORD_TOKEN`
-  - `DISCORD_CLIENT_ID`
-  - `DISCORD_GUILD_ID`
-  - `WELCOME_CHANNEL_ID`
-  - `ROLE_A_VERIFIER_ID`
-  - `ROLE_MEMBRE_ID`
-  - `LOG_CHANNEL_ID`
-- Puis **Create Background Worker** (ou **Save** / **Deploy**) — Render construit et démarre le bot
+- Console OCI → menu hamburger → **Compute → Instances** → **Créer une instance**
+- **Name** : `lfi-lab-bot`
+- **Image** : Ubuntu 22.04 (ou plus récent) — le bouton « Modifier » permet de choisir
+- **Shape** : **VM.Standard.E2.1.Micro** (AMD Always Free) — 1/8 CPU, 1 Go RAM, suffisant pour le bot
+  *(si indisponible, l'Ampere A1 sous Linux avec 1 Go RAM marche aussi)*
+- **Clé SSH** : cocher **« Generate a key pair »** → **Save Private Key** et **Save Public Key** (garder ces deux fichiers précieusement, la clé privée = l'accès à la machine)
+- Laisser le reste par défaut → **Create** (1-2 minutes)
+- Une fois créée : noter l'**adresse IP publique** affichée
 
-## 4. Vérifier
+## 3. Se connecter à la machine (SSH)
 
-- Onglet **Events** / **Logs** → `Connecté en tant que LFI Lab#2409`
-- Dans Discord, le bot est en ligne même PC éteint → teste `/ping`
-- ⚠️ Les déploiements depuis un plan gratuit peuvent mettre plusieurs minutes à démarrer — patience au premier lancement
+Depuis Windows (PowerShell ou invite de commandes) :
 
-## 5. Couper la version locale
+```bash
+ssh -i <chemin-vers-la-clé-privée> ubuntu@<adresse-ip-publique>
+```
 
-Une fois le bot en ligne sur Render : `Ctrl+C` dans l'invite locale — **jamais deux instances du même token en même temps** (la plus récente déconnecte l'ancienne).
+Répondre `yes` à la première question. Le prompt devient `ubuntu@lfi-lab-bot:~$` : on est sur la machine.
 
-## Choses utiles
+## 4. Installer Node.js et le bot
 
-- Chaque `git push` sur `main` → redéploiement automatique (onglet **Manual Deploy** pour forcer)
-- Onglet **Logs** = ta nouvelle console, en permanence (les erreurs du bot s'y affichent)
-- Pour arrêter le bot : Render → Settings → **Suspend** (gratuit : un service suspendu ne consomme pas d'heures)
+Sur la VM (copier chaque bloc tel quel) :
+
+```bash
+sudo apt update && sudo apt install -y git
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+git clone https://github.com/ednameterra/Discord.git ~/Discord
+cd ~/Discord
+npm install
+nano .env
+```
+
+Dans `nano` : coller le contenu du `.env` local (les 7 lignes `NOM=valeur`), puis **Ctrl+O** (Entrée) pour enregistrer et **Ctrl+X** pour quitter. Test :
+
+```bash
+npm start
+```
+
+→ `Connecté en tant que LFI Lab#2409` : ça marche. **Ctrl+C** pour arrêter.
+
+## 5. Démarrage automatique (systemd)
+
+Créer le service :
+
+```bash
+sudo nano /etc/systemd/system/lfi-lab-bot.service
+```
+
+Coller (vérifier le chemin d'installation) :
+
+```ini
+[Unit]
+Description=Bot Discord LFI Lab
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/Discord
+ExecStart=/usr/bin/npm start
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+```
+
+**Ctrl+O**, Entrée, **Ctrl+X**, puis activer :
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now lfi-lab-bot
+```
+
+Le bot tourne en arrière-plan, redémarre seul en cas de crash **et au redémarrage de la machine**.
+
+## 6. Commandes de suivi
+
+```bash
+sudo systemctl status lfi-lab-bot   # état
+sudo journalctl -u lfi-lab-bot -f  # logs en direct (Ctrl+C pour quitter)
+sudo systemctl restart lfi-lab-bot # redémarrer après un git pull
+```
+
+## 7. Mettre à jour le bot
+
+```bash
+cd ~/Discord && git pull
+sudo systemctl restart lfi-lab-bot
+```
+
+## 8. Couper la version locale
+
+Une fois le bot en ligne sur Oracle : `Ctrl+C` dans l'invite locale du PC — **jamais deux instances du même token en même moment** (la plus récente déconnecte l'ancienne).

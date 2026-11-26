@@ -83,7 +83,7 @@ Les tokens et identifiants ne sont **jamais** commités : ils vivent dans `.env`
 
 ## Hébergement 24/7
 
-Voir [HOSTING.md](HOSTING.md) : déployer le bot sur Render (plan gratuit, Background Worker) depuis GitHub, avec les mêmes variables d'environnement que le `.env` local.
+Voir [HOSTING.md](HOSTING.md) : déployer le bot sur Oracle Cloud (offre Always Free, gratuite à vie) avec démarrage automatique via systemd, avec les mêmes variables d'environnement que le `.env` local.
 
 ## Relais Git → Discord
 
