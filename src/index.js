@@ -3,8 +3,11 @@ require('dotenv').config();
 const { Client, GatewayIntentBits, Collection, Events } = require('discord.js');
 const fs = require('node:fs');
 const path = require('node:path');
+const config = require('./config');
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
+});
 
 client.commands = new Collection();
 
@@ -16,6 +19,18 @@ for (const file of fs.readdirSync(commandsPath).filter((f) => f.endsWith('.js'))
 
 client.once(Events.ClientReady, (c) => {
   console.log(`Connecté en tant que ${c.user.tag}`);
+});
+
+client.on(Events.GuildMemberAdd, async (member) => {
+  try {
+    await member.roles.add(config.roles.aVerifier);
+    const channel = member.guild.channels.cache.get(config.channels.bienvenue);
+    if (channel && channel.isTextBased()) {
+      await channel.send(config.welcome.message.replace('{user}', `<@${member.id}>`));
+    }
+  } catch (error) {
+    console.error(`Accueil de ${member.user.tag} échoué :`, error);
+  }
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {

@@ -26,6 +26,18 @@ cp .env.example .env
 | `DISCORD_TOKEN` | Token du bot (portail développeur Discord → Bot → Reset Token) |
 | `DISCORD_CLIENT_ID` | ID de l'application (portail développeur → General Information) |
 | `DISCORD_GUILD_ID` | ID du serveur (activer le mode développeur Discord → clic droit sur le serveur → Copier l'identifiant) |
+| `WELCOME_CHANNEL_ID` | Salon où le message de bienvenue est envoyé |
+| `ROLE_A_VERIFIER_ID` | Rôle attribué automatiquement aux nouveaux·elles membres |
+| `ROLE_MEMBRE_ID` | Rôle attribué lors de la validation par un·e modérateurice |
+
+⚠️ L'accueil automatique requiert l'intent privilégié **« Server Members Intent »** activé sur le portail développeur (onglet Bot).
+⚠️ Le bot requiert la permission **« Gérer les rôles »**, et son rôle doit être placé **au-dessus** des rôles « À vérifier » et « Membre » dans la hiérarchie du serveur.
+
+### Fonctionnalités
+
+- `/ping` — vérifie que le bot répond (latence)
+- **Accueil** — un·e nouveau·elle membre reçoit le rôle « À vérifier » et un message de bienvenue est envoyé
+- `/valider @membre` — réservé aux modérateurices (« Gérer les rôles ») : retire « À vérifier » et attribue « Membre »
 
 ### Utilisation
 

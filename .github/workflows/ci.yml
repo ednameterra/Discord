@@ -14,4 +14,5 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: node --check src/index.js && node --check src/deploy-commands.js && node --check src/commands/ping.js
+      - name: Vérification syntaxique
+        run: find src -name '*.js' -exec node --check {} \;
