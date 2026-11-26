@@ -6,6 +6,7 @@ const path = require('node:path');
 const config = require('./config');
 const { installerObservateurLogs } = require('./observateur-logs');
 const { installerRelaisRss } = require('./relais-rss');
+const { installerRelaisAp } = require('./relais-ap');
 
 const client = new Client({
   intents: [
@@ -28,6 +29,7 @@ client.once(Events.ClientReady, (c) => {
   console.log(`Connecté en tant que ${c.user.tag}`);
   installerObservateurLogs(client);
   installerRelaisRss(client);
+  installerRelaisAp(client);
 });
 
 client.on(Events.GuildMemberAdd, async (member) => {

@@ -1,0 +1,86 @@
+const { EmbedBuilder } = require('discord.js');
+const GROUPES = require('./groupes-ap');
+
+const HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
+  Accept: 'application/json',
+  'Accept-Language': 'fr-FR,fr;q=0.9',
+};
+
+function installerRelaisAp(client) {
+  const salonId = process.env.AGENDA_CHANNEL_ID;
+  if (!salonId) {
+    console.log('Relais AP inactif (AGENDA_CHANNEL_ID non configuré).');
+    return () => {};
+  }
+
+  const vus = new Set();
+
+  async function salonAgenda(guild) {
+    const salon = guild.channels.cache.get(salonId);
+    return salon?.isTextBased() ? salon : null;
+  }
+
+  async function publier(guild, groupe, evenement) {
+    const debut = new Date(evenement.startTime).getTime();
+    const fin = new Date(evenement.endTime).getTime();
+    const lieu = evenement.location?.shortAddress || evenement.location?.name || 'Lieu à préciser';
+
+    const embed = new EmbedBuilder()
+      .setColor(0xe02b2b)
+      .setTitle(`📅 ${evenement.name}`)
+      .setURL(`https://actionpopulaire.fr/evenements/${evenement.id}/`)
+      .addFields(
+        { name: 'Groupe', value: groupe, inline: true },
+        { name: 'Quand ?', value: `<t:${Math.floor(debut / 1000)}:F>\nJusqu'à <t:${Math.floor(fin / 1000)}:t>`, inline: true },
+        { name: 'Où ?', value: lieu, inline: true },
+      )
+      .setFooter({ text: 'Source : Action Populaire' })
+      .setTimestamp();
+
+    if (evenement.illustration?.banner) {
+      embed.setImage(evenement.illustration.banner);
+    }
+
+    for (const guild of [guild]) {
+      const salon = await salonAgenda(guild);
+      if (salon) {
+        await salon.send({ embeds: [embed] }).catch(() => {});
+      }
+    }
+  }
+
+  async function verifier() {
+    const maintenant = Date.now();
+    for (const guild of client.guilds.cache.values()) {
+      for (const groupe of GROUPES) {
+        try {
+          const reponse = await fetch(
+            `https://actionpopulaire.fr/api/groupes/${groupe.id}/evenements/`,
+            { headers: HEADERS },
+          );
+          if (!reponse.ok) continue;
+          const evenements = await reponse.json();
+          for (const evt of evenements) {
+            const cle = `${groupe.id}:${evt.id}`;
+            if (vus.has(cle)) continue;
+            vus.add(cle);
+            if (new Date(evt.startTime).getTime() >= maintenant) {
+              await publier(guild, groupe.nom, evt);
+            }
+          }
+        } catch (error) {
+          console.error(`Relais AP ${groupe.nom} échoué :`, error.message);
+        }
+      }
+    }
+  }
+
+  const timer = setInterval(verifier, 60 * 60 * 1000);
+  verifier();
+  console.log(`Relais AP actif (${GROUPES.length} groupes, toutes les heures, vers le salon ${salonId}).`);
+  return () => clearInterval(timer);
+}
+
+module.exports = { installerRelaisAp };
