@@ -77,6 +77,10 @@ Les tokens et identifiants ne sont **jamais** commités : ils vivent dans `.env`
 - Si un token Discord a été commité par accident : le révoquer immédiatement sur
   <https://discord.com/developers/applications> puis purger l'historique.
 
+## Hébergement 24/7
+
+Voir [HOSTING.md](HOSTING.md) : déployer le bot sur Railway depuis GitHub, avec les mêmes variables d'environnement que le `.env` local.
+
 ## Relais Git → Discord
 
 Le workflow `notify-discord.yml` envoie un message automatique dans un salon Discord à chaque push sur main et à chaque PR ouverte/mergée/fermée.
