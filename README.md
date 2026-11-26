@@ -36,7 +36,8 @@ cp .env.example .env
 ### Fonctionnalités
 
 - `/ping` — vérifie que le bot répond (latence)
-- `/setup` — crée les rôles « À vérifier » et « Membre », les positionne sous le rôle du bot et affiche les IDs à copier dans le `.env` (requis au premier lancement)
+- `/setup` — crée les rôles « À vérifier » et « Membre » (requis au premier lancement)
+- `/remodelage` — crée les rôles, catégories et salons du plan LFI (`src/plan-serveur.js`) : idempotent, ignore ce qui existe déjà, ne supprime rien
 - **Accueil** — un·e nouveau·elle membre reçoit le rôle « À vérifier » et un message de bienvenue est envoyé
 - `/valider @membre` — réservé aux modérateurices (« Gérer les rôles ») : retire « À vérifier » et attribue « Membre »
 
