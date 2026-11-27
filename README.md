@@ -41,7 +41,7 @@ cp .env.example .env
 
 - `/ping` — vérifie que le bot répond (latence)
 - `/setup` — crée les rôles « À vérifier » et « Membre » (requis au premier lancement)
-- `/remodelage` — crée les rôles, catégories et salons du plan LFI (`src/plan-serveur.js`) : idempotent, ignore ce qui existe déjà, ne supprime rien
+- `/remodelage` — crée les rôles, catégories et salons du plan LFI (`src/plan-serveur.js`) : idempotent, ignore ce qui existe déjà, ne supprime rien. Inclut la **Boucle départementale** (catégorie privée réservée au rôle « Référent·e ») et l'espace **Circonscriptions** (un salon par circo)
 - **Accueil** — un·e nouveau·elle membre reçoit le rôle « À vérifier » et un message de bienvenue est envoyé
 - **Journal de modération** — chaque arrivée, départ, message supprimé et validation est loggé dans `#logs` (configurer `LOG_CHANNEL_ID`, salon à accès restreint aux modérateurices)
 - **`/sondage`** — sondage à 2-4 choix, vote par réactions

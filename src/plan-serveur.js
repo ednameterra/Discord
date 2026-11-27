@@ -7,6 +7,16 @@ module.exports = {
       couleur: 0x5865f2,
       permissions: [PermissionFlagsBits.ManageMessages, PermissionFlagsBits.ManageRoles],
     },
+    {
+      nom: 'Référent·e',
+      couleur: 0xe02b2b,
+      permissions: [],
+    },
+    {
+      nom: 'Circo Aude 3',
+      couleur: 0x99295c,
+      permissions: [],
+    },
   ],
   categories: [
     {
@@ -26,11 +36,28 @@ module.exports = {
       ],
     },
     {
+      nom: '🏛️ BOUCLE DÉPARTEMENTALE',
+      prive: true,
+      acces: ['Référent·e'],
+      salons: [
+        { nom: 'annonces-departement', sujet: 'Annonces de la boucle départementale (référent·es uniquement)' },
+        { nom: 'calendrier-departement', sujet: 'Agenda partagé des actions départementales' },
+        { nom: 'mutualisation', sujet: 'Mutualisation entre groupes : tracts, matériels, bonnes pratiques' },
+        { nom: 'poles', sujet: 'Coordination des référent·es de pôles' },
+      ],
+    },
+    {
+      nom: '🗺️ CIRCONSCRIPTIONS',
+      salons: [
+        { nom: 'aude-3', sujet: 'Espace de la circonscription Aude 3 — discussion et coordination locale' },
+      ],
+    },
+    {
       nom: '🗓️ ORGANISATION',
       salons: [
         { nom: 'permanences', sujet: 'Annonces et comptes rendus des permanences' },
         { nom: 'reunions', sujet: 'Organisation des réunions : ordres du jour, comptes rendus' },
-        { nom: 'agenda', sujet: 'Agenda des événements à venir' },
+        { nom: 'agenda', sujet: 'Agenda des événements à venir (relais automatique Action Populaire)' },
       ],
     },
     {

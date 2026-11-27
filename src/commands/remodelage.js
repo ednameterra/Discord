@@ -1,6 +1,27 @@
 const { SlashCommandBuilder, PermissionFlagsBits, ChannelType, MessageFlags } = require('discord.js');
 const plan = require('../plan-serveur');
 
+async function trouverOuCreerRole(guild, rolePlan, crees, existants, echecs) {
+  const existing = guild.roles.cache.find((r) => r.name === rolePlan.nom);
+  if (existing) {
+    existants.push(`rôle ${rolePlan.nom}`);
+    return existing;
+  }
+  try {
+    const role = await guild.roles.create({
+      name: rolePlan.nom,
+      color: rolePlan.couleur,
+      permissions: rolePlan.permissions,
+      reason: 'Remodelage LFI',
+    });
+    crees.push(`rôle ${rolePlan.nom}`);
+    return role;
+  } catch (error) {
+    echecs.push(`rôle ${rolePlan.nom} : ${error.message}`);
+    return null;
+  }
+}
+
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('remodelage')
@@ -13,23 +34,9 @@ module.exports = {
     const existants = [];
     const echecs = [];
 
+    const rolesCache = {};
     for (const rolePlan of plan.roles) {
-      const existing = guild.roles.cache.find((r) => r.name === rolePlan.nom);
-      if (existing) {
-        existants.push(`rôle ${rolePlan.nom}`);
-        continue;
-      }
-      try {
-        await guild.roles.create({
-          name: rolePlan.nom,
-          color: rolePlan.couleur,
-          permissions: rolePlan.permissions,
-          reason: 'Remodelage LFI',
-        });
-        crees.push(`rôle ${rolePlan.nom}`);
-      } catch (error) {
-        echecs.push(`rôle ${rolePlan.nom} : ${error.message}`);
-      }
+      rolesCache[rolePlan.nom] = await trouverOuCreerRole(guild, rolePlan, crees, existants, echecs);
     }
 
     for (const catPlan of plan.categories) {
@@ -40,8 +47,18 @@ module.exports = {
         existants.push(`catégorie ${catPlan.nom}`);
       } else {
         try {
-          category = await guild.channels.create({ name: catPlan.nom, type: ChannelType.GuildCategory, reason: 'Remodelage LFI' });
-          crees.push(`catégorie ${catPlan.nom}`);
+          const options = { name: catPlan.nom, type: ChannelType.GuildCategory, reason: 'Remodelage LFI' };
+          if (catPlan.prive) {
+            options.permissionOverwrites = [
+              { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+              ...catPlan.acces
+                .map((nom) => rolesCache[nom]?.id)
+                .filter(Boolean)
+                .map((id) => ({ id, allow: [PermissionFlagsBits.ViewChannel] })),
+            ];
+          }
+          category = await guild.channels.create(options);
+          crees.push(`catégorie ${catPlan.nom}${catPlan.prive ? ' (privée)' : ''}`);
         } catch (error) {
           echecs.push(`catégorie ${catPlan.nom} : ${error.message}`);
           continue;
