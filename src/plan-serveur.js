@@ -31,6 +31,7 @@ module.exports = {
         { nom: 'bienvenue', sujet: 'Messages de bienvenue automatiques' },
         { nom: 'presentation', sujet: 'Présente-toi en quelques lignes après validation' },
         { nom: 'trombinoscope', sujet: 'Une photo + ton prénom + ta commune — pour mettre des visages sur les pseudos' },
+        { nom: 'café', sujet: 'Pause café : discussions légères, hors-sujet bienvenus, on fait connaissance ☕' },
       ],
     },
     {
