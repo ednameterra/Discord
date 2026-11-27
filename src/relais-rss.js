@@ -7,8 +7,32 @@ const parser = new Parser({
     'User-Agent':
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
     Accept: 'application/rss+xml,application/atom+xml,application/xml,text/xml,*/*',
+    'Accept-Language': 'fr-FR,fr;q=0.9',
+  },
+  customFields: {
+    item: ['media:content', 'media:thumbnail', 'content:encoded', 'content:encoded#'],
   },
 });
+
+function extraireImage(item) {
+  if (item.enclosure?.url && (item.enclosure.type || '').startsWith('image/')) {
+    return item.enclosure.url;
+  }
+  const medias = [].concat(item['media:content'] || []);
+  const mediaImage = medias.find(
+    (m) => m?.$?.url && ((m.$.medium || '').includes('image') || /\.(jpe?g|png|webp|gif)/i.test(m.$.url)),
+  );
+  if (mediaImage) {
+    return mediaImage.$.url;
+  }
+  const vignette = item['media:thumbnail']?.$?.url;
+  if (vignette) {
+    return vignette;
+  }
+  const html = item['content:encoded'] || item.content || '';
+  const img = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+  return img?.[1] ?? null;
+}
 
 function installerRelaisRss(client) {
   const salonId = process.env.ACTUALITES_CHANNEL_ID;
@@ -35,6 +59,7 @@ function installerRelaisRss(client) {
           if (!guid || vus.has(guid)) continue;
           vus.add(guid);
           if (vus.size > 500) vus.delete(vus.values().next().value);
+
           const embed = new EmbedBuilder()
             .setColor(0xe02b2b)
             .setTitle(item.title || 'Actualité')
@@ -42,6 +67,12 @@ function installerRelaisRss(client) {
             .setDescription((item.contentSnippet || item.content || '').slice(0, 300))
             .setFooter({ text: feed.title || url })
             .setTimestamp(new Date(item.isoDate || Date.now()));
+
+          const image = extraireImage(item);
+          if (image) {
+            embed.setImage(image);
+          }
+
           for (const guild of guilds) {
             const salon = guild.channels.cache.get(salonId);
             if (salon?.isTextBased()) {
