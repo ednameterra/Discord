@@ -7,6 +7,21 @@ module.exports = {
       couleur: 0x5865f2,
       permissions: [PermissionFlagsBits.ManageMessages, PermissionFlagsBits.ManageRoles],
     },
+    {
+      nom: 'Référent·e',
+      couleur: 0xe02b2b,
+      permissions: [],
+    },
+    {
+      nom: 'Circo Aude 3',
+      couleur: 0x99295c,
+      permissions: [],
+    },
+    {
+      nom: 'Animatrice GA',
+      couleur: 0xfaa61a,
+      permissions: [],
+    },
   ],
   categories: [
     {
@@ -15,6 +30,7 @@ module.exports = {
         { nom: 'annonces', sujet: 'Annonces officielles du Discord LFI — seul·es les modérateurices écrivent ici' },
         { nom: 'bienvenue', sujet: 'Messages de bienvenue automatiques' },
         { nom: 'presentation', sujet: 'Présente-toi en quelques lignes après validation' },
+        { nom: 'trombinoscope', sujet: 'Une photo + ton prénom + ta commune — pour mettre des visages sur les pseudos' },
       ],
     },
     {
@@ -23,6 +39,52 @@ module.exports = {
         { nom: 'actualites', sujet: 'Relais automatique des actualités et communiqués LFI' },
         { nom: 'ressources', sujet: 'Documents, tracts, outils et liens utiles' },
         { nom: 'reglement', sujet: 'Règlement du serveur — à lire avant de participer' },
+        { nom: 'contenu-politique', sujet: 'Analyses, articles, vidéos et contenus politiques à partager' },
+      ],
+    },
+    {
+      nom: '🏛️ BOUCLE DÉPARTEMENTALE',
+      prive: true,
+      acces: ['Référent·e'],
+      salons: [
+        { nom: 'annonces-departement', sujet: 'Annonces de la boucle départementale (référent·es uniquement)' },
+        { nom: 'calendrier-departement', sujet: 'Agenda partagé des actions départementales' },
+        { nom: 'mutualisation', sujet: 'Mutualisation entre groupes : tracts, matériels, bonnes pratiques' },
+        { nom: 'poles', sujet: 'Coordination des référent·es de pôles' },
+      ],
+    },
+    {
+      nom: "🏘️ GROUPES D'ACTION",
+      salons: [
+        { nom: 'ga-montolieu', sujet: 'GA Montolieu Insoumise' },
+        { nom: 'ga-bram', sujet: 'GA de Bram' },
+        { nom: 'ga-chauriens', sujet: 'GA Les Insoumis chauriens (Castelnaudary)' },
+        { nom: 'ga-limoux', sujet: 'GA de Limoux (Résistance, Causes Communes, Limoux et environs)' },
+        { nom: 'ga-quercorb', sujet: 'GA Insoumis du Quercorb' },
+        { nom: 'ga-hva', sujet: 'GA HVA (Haute Vallée Audoise)' },
+        { nom: 'ga-corbieres-occidentales', sujet: 'GA Corbières occidentales' },
+      ],
+    },
+    {
+      nom: '🎓 ANIMATION 3e CIRCO',
+      prive: true,
+      acces: ['Animatrice GA', 'Modérateurice'],
+      salons: [
+        { nom: 'coordination-animation', sujet: 'Coordination des animatrices GA certifiées de la 3e circo' },
+      ],
+    },
+    {
+      nom: '🛡️ MÉDIATION',
+      prive: true,
+      acces: ['Modérateurice'],
+      salons: [
+        { nom: 'mediation', sujet: 'Gestion des conflits et des situations tendues — accès restreint' },
+      ],
+    },
+    {
+      nom: '🗺️ CIRCONSCRIPTIONS',
+      salons: [
+        { nom: 'aude-3', sujet: 'Espace de la circonscription Aude 3 — discussion et coordination locale' },
       ],
     },
     {
@@ -30,7 +92,7 @@ module.exports = {
       salons: [
         { nom: 'permanences', sujet: 'Annonces et comptes rendus des permanences' },
         { nom: 'reunions', sujet: 'Organisation des réunions : ordres du jour, comptes rendus' },
-        { nom: 'agenda', sujet: 'Agenda des événements à venir' },
+        { nom: 'agenda', sujet: 'Agenda des événements à venir (relais automatique Action Populaire)' },
       ],
     },
     {
