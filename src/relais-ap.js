@@ -43,11 +43,9 @@ function installerRelaisAp(client) {
       embed.setImage(evenement.illustration.banner);
     }
 
-    for (const guild of [guild]) {
-      const salon = await salonAgenda(guild);
-      if (salon) {
-        await salon.send({ embeds: [embed] }).catch(() => {});
-      }
+    const salon = await salonAgenda(guild);
+    if (salon) {
+      await salon.send({ embeds: [embed] }).catch(() => {});
     }
   }
 
