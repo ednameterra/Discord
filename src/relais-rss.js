@@ -14,7 +14,7 @@ const parser = new Parser({
   },
 });
 
-function extraireImage(item) {
+function extraireDuFlux(item) {
   if (item.enclosure?.url && (item.enclosure.type || '').startsWith('image/')) {
     return item.enclosure.url;
   }
@@ -32,6 +32,36 @@ function extraireImage(item) {
   const html = item['content:encoded'] || item.content || '';
   const img = html.match(/<img[^>]+src=["']([^"']+)["']/i);
   return img?.[1] ?? null;
+}
+
+async function extraireDeLaPage(urlArticle) {
+  try {
+    const reponse = await fetch(urlArticle, {
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
+        'Accept-Language': 'fr-FR,fr;q=0.9',
+      },
+    });
+    if (!reponse.ok) return null;
+    const html = await reponse.text();
+    const og = html.match(
+      /<meta[^>]+(?:property|name)=["']og:image["'][^>]+content=["']([^"']+)["']/i,
+    ) || html.match(
+      /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:image["']/i,
+    );
+    return og?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function extraireImage(item) {
+  const duFlux = extraireDuFlux(item);
+  if (duFlux) return duFlux;
+  if (!item.link) return null;
+  return extraireDeLaPage(item.link);
 }
 
 function installerRelaisRss(client) {
@@ -68,7 +98,7 @@ function installerRelaisRss(client) {
             .setFooter({ text: feed.title || url })
             .setTimestamp(new Date(item.isoDate || Date.now()));
 
-          const image = extraireImage(item);
+          const image = await extraireImage(item);
           if (image) {
             embed.setImage(image);
           }
