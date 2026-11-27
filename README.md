@@ -47,6 +47,7 @@ cp .env.example .env
 - **`/sondage`** — sondage à 2-4 choix, vote par réactions
 - **Relais RSS** — publie dans `#actualites` les nouveaux articles des flux configurés (`RSS_FEED_URLS`), vérifiés toutes les heures
 - **Relais Action Populaire** — publie dans `#agenda` les événements à venir des 8 groupes AP de la circonscription (`src/groupes-ap.js`), via l'API officielle `api/groupes/<id>/evenements/`, vérifiés toutes les heures
+- **Rappels J-1** — la veille de chaque événement AP (moins de 24 h avant), un rappel orange avec @here est envoyé dans `#agenda` ; mémoire persistante dans `data/rappels-ap.json` (ignoré par git)
 - `/valider @membre` — réservé aux modérateurices (« Gérer les rôles ») : retire « À vérifier » et attribue « Membre »
 
 ### Utilisation
