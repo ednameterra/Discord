@@ -163,6 +163,9 @@ Thumbs.db
 .vscode/
 *.swp
 
+# Memoire interne du bot (rappels envoyes, etc.)
+data/
+
 # Exports du serveur (données personnelles des membres — ne pas commiter)
 exports/
 

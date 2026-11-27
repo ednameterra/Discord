@@ -7,6 +7,7 @@ const config = require('./config');
 const { installerObservateurLogs } = require('./observateur-logs');
 const { installerRelaisRss } = require('./relais-rss');
 const { installerRelaisAp } = require('./relais-ap');
+const { installerRappelsAp } = require('./rappels-ap');
 
 const client = new Client({
   intents: [
@@ -30,6 +31,7 @@ client.once(Events.ClientReady, (c) => {
   installerObservateurLogs(client);
   installerRelaisRss(client);
   installerRelaisAp(client);
+  installerRappelsAp(client);
 });
 
 client.on(Events.GuildMemberAdd, async (member) => {
