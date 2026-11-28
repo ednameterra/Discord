@@ -31,6 +31,7 @@ cp .env.example .env
 | `ACTUALITES_CHANNEL_ID` | Salon (#actualites) où le relais RSS publie les actualités |
 | `RSS_FEED_URLS` | Flux RSS à relayer, séparés par des virgules (vide = relais désactivé) |
 | `AGENDA_CHANNEL_ID` | Salon (#agenda) où sont publiés les événements à venir des groupes Action Populaire |
+| `BRIEF_CHANNEL_ID` | Salon (#annonces) recevant le brief automatique du lundi 10h |
 | `ROLE_A_VERIFIER_ID` | Rôle attribué automatiquement aux nouveaux·elles membres |
 | `ROLE_MEMBRE_ID` | Rôle attribué lors de la validation par un·e modérateurice |
 
@@ -48,6 +49,7 @@ cp .env.example .env
 - **Relais RSS** — publie dans `#actualites` les nouveaux articles des flux configurés (`RSS_FEED_URLS`), vérifiés toutes les heures
 - **Relais Action Populaire** — publie dans `#agenda` les événements à venir des 8 groupes AP de la circonscription (`src/groupes-ap.js`), via l'API officielle `api/groupes/<id>/evenements/`, vérifiés toutes les heures
 - **Rappels J-1** — la veille de chaque événement AP (moins de 24 h avant), un rappel orange avec @here est envoyé dans `#agenda` ; mémoire persistante dans `data/rappels-ap.json` (ignoré par git)
+- **Brief hebdo** — chaque lundi à 10h (heure de Paris), un résumé dans `#annonces` : événements de la semaine avec inscrit·es RSVP, dernier communiqué LFI, effectif du serveur
 - `/valider @membre` — réservé aux modérateurices (« Gérer les rôles ») : retire « À vérifier » et attribue « Membre »
 
 ### Utilisation
