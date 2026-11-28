@@ -88,6 +88,13 @@ module.exports = {
       ],
     },
     {
+      nom: '🎪 ÉVÉNEMENTIEL',
+      salons: [
+        { nom: 'meetings', sujet: 'Fiches des meetings et grands rassemblements — inscription par boutons' },
+        { nom: 'covoiturage', sujet: 'Organisation des trajets : places dispo, départs, rendez-vous' },
+      ],
+    },
+    {
       nom: '🗺️ CIRCONSCRIPTIONS',
       salons: [
         { nom: 'aude-3', sujet: 'Espace de la circonscription Aude 3 — discussion et coordination locale' },

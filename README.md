@@ -46,6 +46,7 @@ cp .env.example .env
 - **Accueil** — un·e nouveau·elle membre reçoit le rôle « À vérifier » et un message de bienvenue est envoyé
 - **Journal de modération** — chaque arrivée, départ, message supprimé et validation est loggé dans `#logs` (configurer `LOG_CHANNEL_ID`, salon à accès restreint aux modérateurices)
 - **`/sondage`** — sondage à 2-4 choix, vote par réactions
+- **`/meeting`** — crée la fiche complète d'un meeting/rassemblement dans `#meetings` : date, lieu, ville, comment s'y rendre, lien, détails — avec boutons d'inscription RSVP
 - **Relais RSS** — publie dans `#actualites` les nouveaux articles des flux configurés (`RSS_FEED_URLS`), vérifiés toutes les heures
 - **Relais Action Populaire** — publie dans `#agenda` les événements à venir des 8 groupes AP de la circonscription (`src/groupes-ap.js`), via l'API officielle `api/groupes/<id>/evenements/`, vérifiés toutes les heures
 - **Rappels J-1** — la veille de chaque événement AP (moins de 24 h avant), un rappel orange avec @here est envoyé dans `#agenda` ; mémoire persistante dans `data/rappels-ap.json` (ignoré par git)
