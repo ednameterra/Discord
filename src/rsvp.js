@@ -1,0 +1,56 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { EmbedBuilder } = require('discord.js');
+
+const FICHIER = path.join('data', 'rsvp.json');
+const REPONSES = ['oui', 'peutetre', 'non'];
+const LIBELLES = { oui: 'Je viens ✅', peutetre: 'Peut-être 🤔', non: 'Je ne viens pas ❌' };
+
+function charger() {
+  try {
+    return JSON.parse(fs.readFileSync(FICHIER, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+function sauvegarder(donnees) {
+  fs.mkdirSync(path.dirname(FICHIER), { recursive: true });
+  fs.writeFileSync(FICHIER, JSON.stringify(donnees, null, 2));
+}
+
+function libelleCompteur(fiche) {
+  return `✅ ${fiche.oui.length} · 🤔 ${fiche.peutetre.length} · ❌ ${fiche.non.length}`;
+}
+
+async function gererBouton(interaction) {
+  const [, evenementId, reponse] = interaction.customId.split(';');
+  if (!REPONSES.includes(reponse)) return;
+
+  const donnees = charger();
+  if (!donnees[evenementId]) {
+    donnees[evenementId] = { oui: [], peutetre: [], non: [] };
+  }
+  const fiche = donnees[evenementId];
+
+  // Un clic remplace la réponse précédente (une seule case par personne)
+  for (const cle of REPONSES) {
+    fiche[cle] = fiche[cle].filter((id) => id !== interaction.user.id);
+  }
+  fiche[reponse].push(interaction.user.id);
+  sauvegarder(donnees);
+
+  const embed = EmbedBuilder.from(interaction.message.embeds[0]);
+  const compteur = libelleCompteur(fiche);
+  const champ = (embed.data.fields || []).findIndex((f) => f.name === 'Inscrit·es');
+  if (champ >= 0) {
+    embed.spliceFields(champ, 1, { name: 'Inscrit·es', value: compteur, inline: true });
+  } else {
+    embed.addFields({ name: 'Inscrit·es', value: compteur, inline: true });
+  }
+
+  await interaction.update({ embeds: [embed] });
+  console.log(`RSVP ${evenementId.slice(0, 8)}… : ${interaction.user.tag} → ${LIBELLES[reponse]}`);
+}
+
+module.exports = { gererBouton, LIBELLES, libelleCompteur };

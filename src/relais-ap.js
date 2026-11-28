@@ -1,5 +1,6 @@
-const { EmbedBuilder } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const GROUPES = require('./groupes-ap');
+const { LIBELLES, libelleCompteur } = require('./rsvp');
 
 const HEADERS = {
   'User-Agent':
@@ -35,6 +36,7 @@ function installerRelaisAp(client) {
         { name: 'Groupe', value: groupe, inline: true },
         { name: 'Quand ?', value: `<t:${Math.floor(debut / 1000)}:F>\nJusqu'à <t:${Math.floor(fin / 1000)}:t>`, inline: true },
         { name: 'Où ?', value: lieu, inline: true },
+        { name: 'Inscrit·es', value: libelleCompteur({ oui: [], peutetre: [], non: [] }), inline: true },
       )
       .setFooter({ text: 'Source : Action Populaire' })
       .setTimestamp();
@@ -45,7 +47,21 @@ function installerRelaisAp(client) {
 
     const salon = await salonAgenda(guild);
     if (salon) {
-      await salon.send({ embeds: [embed] }).catch(() => {});
+      const boutons = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setCustomId(`rsvp;${evenement.id};oui`)
+          .setLabel(LIBELLES.oui)
+          .setStyle(ButtonStyle.Success),
+        new ButtonBuilder()
+          .setCustomId(`rsvp;${evenement.id};peutetre`)
+          .setLabel(LIBELLES.peutetre)
+          .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+          .setCustomId(`rsvp;${evenement.id};non`)
+          .setLabel(LIBELLES.non)
+          .setStyle(ButtonStyle.Danger),
+      );
+      await salon.send({ embeds: [embed], components: [boutons] }).catch(() => {});
     }
   }
 
