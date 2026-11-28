@@ -12,7 +12,7 @@ Après un `/remodelage` (qui crée le salon), copier-coller chacun de ces 5 mess
 >
 > **Par où commencer ?**
 > 1. Lis le `#reglement`
-> 2. Passe te présenter dans `#presentation` (et au `#trombinoscope` si tu veux)
+> 2. Passe te présenter dans `#presentation`
 > 3. Dis bonjour dans le `#café` ☕
 > 4. Rejoins la discussion du GA de ta commune dans la catégorie **GROUPES D'ACTION**
 
