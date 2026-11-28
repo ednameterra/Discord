@@ -25,6 +25,7 @@ Après un `/remodelage` (qui crée le salon), copier-coller chacun de ces 5 mess
 > **🏘️ GROUPES D'ACTION** — un salon par GA : trouve le tien, discute, coordonne
 > **🗓️ ORGANISATION** — `#agenda` (événements avec boutons d'inscription), `#permanences`, `#reunions`
 > **🗳️ PARTICIPATION** — `#suggestions` et `#sondages` : ta voix compte
+> **🎪 ÉVÉNEMENTIEL** — `#meetings` (fiches des meetings et grands rassemblements, avec inscription) et `#covoiturage` (organisation des trajets)
 > **🗺️ CIRCONSCRIPTIONS** — l'espace de la circo
 > **🔊 VOCAL** — Réunion, Permanence, Discussion libre : clique pour parler, sans installation
 >
@@ -41,7 +42,7 @@ Après un `/remodelage` (qui crée le salon), copier-coller chacun de ces 5 mess
 > 🤔 **Peut-être** — tu hésites encore
 > ❌ **Je ne viens pas** — tu annules
 >
-> Un clic remplace le précédent, tu peux changer d'avis. **La veile de chaque événement**, un rappel tombe dans le salon.
+> Un clic remplace le précédent, tu peux changer d'avis. **La veille de chaque événement**, un rappel tombe dans le salon.
 >
 > Chaque lundi à 10h, `#annonces` publie le **brief de la semaine** : événements à venir, inscrit·es, dernier communiqué. Ne le rate pas !
 
