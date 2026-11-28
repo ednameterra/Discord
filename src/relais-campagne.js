@@ -46,9 +46,21 @@ function versTimestamp(dateFr, heure) {
   return Math.floor((guess - decalageMin * 60000) / 1000);
 }
 
+// Carte url -> bannière (les fiches de l'agenda portent une image, dans une ancre pointant vers l'événement)
+function collecterBannieres(html) {
+  const bannieres = {};
+  for (const m of html.matchAll(
+    /<a[^>]*href="(https:\/\/melenchon2027\.fr\/evenement\/[^"\?]+)"[^>]*>\s*<img[^>]*src="(https?:[^"]+\.(?:jpe?g|png|webp|gif)[^"]*)"/g,
+  )) {
+    if (!bannieres[m[1]]) bannieres[m[1]] = m[2];
+  }
+  return bannieres;
+}
+
 // Extraction des événements depuis le HTML de l'agenda (2 structures : meetings h4, réunions h2)
 function extraireEvenements(html) {
   const evenements = [];
+  const bannieres = collecterBannieres(html);
 
   const h4s = [...html.matchAll(/<h4[^>]*>([^<]+)<\/h4>/g)];
   for (let i = 0; i < h4s.length; i += 1) {
@@ -60,12 +72,14 @@ function extraireEvenements(html) {
     const heure = chunk.match(/<p[^>]*>\s*(\d{1,2}[:h]\d{2})\s*<\/p>/);
     const adr = chunk.match(/adresse_evt[^>]*>([^<]+)/);
     if (urls.length > 0 && dateTxt && heure && adr) {
+      const url = urls[0][1].split('?')[0];
       evenements.push({
         titre: h4s[i][1].trim(),
-        url: urls[0][1].split('?')[0],
+        url,
         date: dateTxt[1].trim(),
         heure: heure[1],
         adresse: adr[1].trim(),
+        image: bannieres[url] || null,
       });
     }
   }
@@ -81,12 +95,14 @@ function extraireEvenements(html) {
     const heure = chunk.match(/<p[^>]*>\s*(\d{1,2}[:h]\d{2})\s*<\/p>/);
     const adr = chunk.match(/adresse_evt[^>]*>([^<]+)/);
     if (dateTxt && heure && adr) {
+      const url = m[1].split('?')[0];
       evenements.push({
         titre: m[2].trim().replace(/&nbsp;/g, ' '),
-        url: m[1].split('?')[0],
+        url,
         date: dateTxt[1].trim(),
         heure: heure[1],
         adresse: adr[1].trim(),
+        image: bannieres[url] || null,
       });
     }
   }
@@ -162,6 +178,10 @@ function installerRelaisCampagne(client) {
         .setDescription('Événement de la campagne Présidentielle 2027 — détails et inscription sur la page officielle (lien du titre).')
         .setFooter({ text: 'Source : melenchon2027.fr — relais automatique' })
         .setTimestamp();
+
+      if (evt.image) {
+        embed.setImage(evt.image);
+      }
 
       const boutons = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId(`rsvp;${id};oui`).setLabel(LIBELLES.oui).setStyle(ButtonStyle.Success),

@@ -50,6 +50,8 @@ module.exports = {
       o.setName('lien').setDescription('Lien officiel (billeterie, page de l\'événement)'))
     .addStringOption((o) =>
       o.setName('details').setDescription('Précisions : horaires précis, quoi amener, mot d\'ordre...'))
+    .addStringOption((o) =>
+      o.setName('image').setDescription('URL d\'un visuel / bannière pour la fiche'))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
   async execute(interaction) {
     const titre = interaction.options.getString('titre');
@@ -82,6 +84,8 @@ module.exports = {
       .setFooter({ text: `Fiche événement — créée par ${interaction.user.tag}` })
       .setTimestamp();
 
+    const image = interaction.options.getString('image');
+    if (image) embed.setImage(image);
     if (lien) embed.setURL(lien);
     if (venir) embed.addFields({ name: '🚆 Comment y venir ?', value: venir });
     if (details) embed.addFields({ name: 'ℹ️ Détails', value: details.slice(0, 1024) });
