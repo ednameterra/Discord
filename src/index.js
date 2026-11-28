@@ -3,6 +3,17 @@ require('dotenv').config();
 const { Client, GatewayIntentBits, Collection, Events } = require('discord.js');
 const fs = require('node:fs');
 const path = require('node:path');
+
+function battementDeCoeur(client) {
+  const ecrire = () => {
+    try {
+      fs.mkdirSync(path.join('data'), { recursive: true });
+      fs.writeFileSync(path.join('data', 'battement.txt'), String(Date.now()));
+    } catch {}
+  };
+  ecrire();
+  setInterval(ecrire, 5 * 60 * 1000);
+}
 const config = require('./config');
 const { installerObservateurLogs } = require('./observateur-logs');
 const { installerRelaisRss } = require('./relais-rss');
@@ -35,6 +46,7 @@ client.once(Events.ClientReady, (c) => {
   installerRelaisAp(client);
   installerRappelsAp(client);
   installerBrief(client);
+  battementDeCoeur(client);
 });
 
 client.on(Events.GuildMemberAdd, async (member) => {
