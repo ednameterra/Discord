@@ -33,7 +33,7 @@ cp .env.example .env
 | `AGENDA_CHANNEL_ID` | Salon (#agenda) où sont publiés les événements à venir des groupes Action Populaire |
 | `BRIEF_CHANNEL_ID` | Salon (#annonces) recevant le brief automatique du lundi 10h |
 | `MEETINGS_CHANNEL_ID` | Salon (#meetings) des fiches meetings (commande `/meeting` et relais campagne) |
-| `CAMPAGNE_VILLES` | Villes filtrées par le relais campagne (facultatif, défaut : Montpellier, Toulouse, Narbonne, Béziers, Perpignan, Carcassonne, Nîmes, Sète) |
+| `CAMPAGNE_VILLES` | Villes filtrées par le relais campagne (facultatif, défaut : les principales villes d'Occitanie — Montpellier, Toulouse, Narbonne, Béziers, Perpignan, Carcassonne, Nîmes, Albi, Rodez, Montauban, Tarbes, Auch, Foix, Cahors…) |
 | `ROLE_A_VERIFIER_ID` | Rôle attribué automatiquement aux nouveaux·elles membres |
 | `ROLE_MEMBRE_ID` | Rôle attribué lors de la validation par un·e modérateurice |
 

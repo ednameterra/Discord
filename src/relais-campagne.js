@@ -110,7 +110,8 @@ function sauverMemo(liste) {
 
 function installerRelaisCampagne(client) {
   const salonId = process.env.MEETINGS_CHANNEL_ID;
-  const villes = (process.env.CAMPAGNE_VILLES || 'Montpellier,Toulouse,Narbonne,Beziers,Perpignan,Carcassonne,Nimes,Sete')
+  const villes = (process.env.CAMPAGNE_VILLES ||
+    'Montpellier,Toulouse,Narbonne,Beziers,Perpignan,Carcassonne,Nimes,Sete,Albi,Alès,Castres,Rodez,Millau,Cahors,Figeac,Montauban,Tarbes,Lourdes,Auch,Foix,Pamiers,Agde,Lunel,Frontignan,Lodeve,Limoux,Mende,Castelsarrasin,Saint-Gaudens,Muret,Villeneuve-les-Avignon,Bagnols,Canet,Argeles')
     .split(',').map((v) => normaliser(v.trim())).filter(Boolean);
 
   if (!salonId) {
