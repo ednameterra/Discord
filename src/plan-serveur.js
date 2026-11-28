@@ -30,7 +30,6 @@ module.exports = {
         { nom: 'annonces', sujet: 'Annonces officielles du Discord LFI — seul·es les modérateurices écrivent ici' },
         { nom: 'bienvenue', sujet: 'Messages de bienvenue automatiques' },
         { nom: 'presentation', sujet: 'Présente-toi en quelques lignes après validation' },
-        { nom: 'trombinoscope', sujet: 'Une photo + ton prénom + ta commune — pour mettre des visages sur les pseudos' },
         { nom: 'café', sujet: 'Pause café : discussions légères, hors-sujet bienvenus, on fait connaissance ☕' },
         { nom: 'guide-du-serveur', sujet: 'Mode d emploi du serveur : à lire en 5 minutes pour tout comprendre' },
       ],
