@@ -21,6 +21,7 @@ const { installerRelaisAp } = require('./relais-ap');
 const { installerRappelsAp } = require('./rappels-ap');
 const { gererBouton } = require('./rsvp');
 const { installerBrief } = require('./brief');
+const { installerRelaisCampagne } = require('./relais-campagne');
 
 const client = new Client({
   intents: [
@@ -46,6 +47,7 @@ client.once(Events.ClientReady, (c) => {
   installerRelaisAp(client);
   installerRappelsAp(client);
   installerBrief(client);
+  installerRelaisCampagne(client);
   battementDeCoeur(client);
 });
 

@@ -32,6 +32,8 @@ cp .env.example .env
 | `RSS_FEED_URLS` | Flux RSS à relayer, séparés par des virgules (vide = relais désactivé) |
 | `AGENDA_CHANNEL_ID` | Salon (#agenda) où sont publiés les événements à venir des groupes Action Populaire |
 | `BRIEF_CHANNEL_ID` | Salon (#annonces) recevant le brief automatique du lundi 10h |
+| `MEETINGS_CHANNEL_ID` | Salon (#meetings) des fiches meetings (commande `/meeting` et relais campagne) |
+| `CAMPAGNE_VILLES` | Villes filtrées par le relais campagne (facultatif, défaut : Montpellier, Toulouse, Narbonne, Béziers, Perpignan, Carcassonne, Nîmes, Sète) |
 | `ROLE_A_VERIFIER_ID` | Rôle attribué automatiquement aux nouveaux·elles membres |
 | `ROLE_MEMBRE_ID` | Rôle attribué lors de la validation par un·e modérateurice |
 
@@ -51,6 +53,7 @@ cp .env.example .env
 - **Relais Action Populaire** — publie dans `#agenda` les événements à venir des 8 groupes AP de la circonscription (`src/groupes-ap.js`), via l'API officielle `api/groupes/<id>/evenements/`, vérifiés toutes les heures
 - **Rappels J-1** — la veille de chaque événement AP (moins de 24 h avant), un rappel orange avec @here est envoyé dans `#agenda` ; mémoire persistante dans `data/rappels-ap.json` (ignoré par git)
 - **Brief hebdo** — chaque lundi à 10h (heure de Paris), un résumé dans `#annonces` : événements de la semaine avec inscrit·es RSVP, dernier communiqué LFI, effectif du serveur
+- **Relais campagne 2027** — surveille l'agenda officiel de la campagne (melenchon2027.fr), publie dans `#meetings` les événements de la région (filtre par villes, `CAMPAGNE_VILLES`), avec boutons d'inscription RSVP ; mémoire persistante `data/campagne-vus.json`
 - `/valider @membre` — réservé aux modérateurices (« Gérer les rôles ») : retire « À vérifier » et attribue « Membre »
 
 ### Utilisation
