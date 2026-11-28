@@ -68,19 +68,52 @@ module.exports = {
       for (const salonPlan of catPlan.salons) {
         const type = salonPlan.type ?? ChannelType.GuildText;
         const existing = category.children.cache.find((c) => c.name === salonPlan.nom);
+
+        const overwrites = [];
+        if (salonPlan.prive) {
+          overwrites.push({ id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] });
+          for (const nom of salonPlan.acces || []) {
+            const role = nom === 'Membre'
+              ? guild.roles.cache.find((r) => r.name === 'Membre')
+              : rolesCache[nom];
+            if (role) {
+              overwrites.push({ id: role.id, allow: [PermissionFlagsBits.ViewChannel] });
+            } else if (nom === 'Membre') {
+              echecs.push(`salon #${salonPlan.nom} : rôle « Membre » introuvable — lance d'abord /setup`);
+            }
+          }
+          const modo = rolesCache['Modérateurice'];
+          if (modo) {
+            overwrites.push({ id: modo.id, allow: [PermissionFlagsBits.ViewChannel] });
+          }
+        }
+
         if (existing) {
-          existants.push(`salon #${salonPlan.nom}`);
+          if (salonPlan.prive && existing.type === ChannelType.GuildText) {
+            try {
+              await existing.permissionOverwrites.set(overwrites);
+              existants.push(`salon #${salonPlan.nom} (permissions privées appliquées)`);
+            } catch (error) {
+              echecs.push(`salon #${salonPlan.nom} (permissions) : ${error.message}`);
+            }
+          } else {
+            existants.push(`salon #${salonPlan.nom}`);
+          }
           continue;
         }
         try {
-          await guild.channels.create({
+          const options = {
             name: salonPlan.nom,
             type,
             topic: salonPlan.sujet,
             parent: category.id,
             reason: 'Remodelage LFI',
-          });
-          crees.push(`salon #${salonPlan.nom} (${catPlan.nom})`);
+          };
+          if (overwrites.length > 0) {
+            options.permissionOverwrites = overwrites;
+          }
+          await guild.channels.create(options);
+          crees.push(`salon #${salonPlan.nom} (${catPlan.nom})${salonPlan.prive ? ' (privé)' : ''}`);
         } catch (error) {
           echecs.push(`salon #${salonPlan.nom} : ${error.message}`);
         }
