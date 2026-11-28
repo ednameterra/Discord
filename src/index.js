@@ -9,6 +9,7 @@ const { installerRelaisRss } = require('./relais-rss');
 const { installerRelaisAp } = require('./relais-ap');
 const { installerRappelsAp } = require('./rappels-ap');
 const { gererBouton } = require('./rsvp');
+const { installerBrief } = require('./brief');
 
 const client = new Client({
   intents: [
@@ -33,6 +34,7 @@ client.once(Events.ClientReady, (c) => {
   installerRelaisRss(client);
   installerRelaisAp(client);
   installerRappelsAp(client);
+  installerBrief(client);
 });
 
 client.on(Events.GuildMemberAdd, async (member) => {
