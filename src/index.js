@@ -8,6 +8,7 @@ const { installerObservateurLogs } = require('./observateur-logs');
 const { installerRelaisRss } = require('./relais-rss');
 const { installerRelaisAp } = require('./relais-ap');
 const { installerRappelsAp } = require('./rappels-ap');
+const { gererBouton } = require('./rsvp');
 
 const client = new Client({
   intents: [
@@ -47,6 +48,15 @@ client.on(Events.GuildMemberAdd, async (member) => {
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
+  if (interaction.isButton() && interaction.customId.startsWith('rsvp;')) {
+    try {
+      await gererBouton(interaction);
+    } catch (error) {
+      console.error('RSVP échoué :', error);
+    }
+    return;
+  }
+
   if (!interaction.isChatInputCommand()) return;
 
   const command = client.commands.get(interaction.commandName);
