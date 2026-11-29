@@ -13,8 +13,14 @@ const FICHIER_AVERTISSEMENTS = path.join('data', 'avertissements.json');
 const SEUIL_ALERTE = 3;
 
 const MOTS_PAR_DEFAUT = [
-  'connard', 'connasse', 'enculé', 'salope', 'batard', 'bâtard',
-  'pute', 'ntm', 'tg', 'fdp', 'nazi', 'fachos', 'facho',
+  // Insultes courantes
+  'connard', 'connasse', 'enculé', 'salope', 'batard', 'pute',
+  'enfoiré', 'tapette', 'ntm', 'fdp',
+  // Termes haineux / discriminatoires
+  'nazi', 'facho', 'négro', 'bougnoule', 'bamboula', 'youpin', 'bicot',
+  'ristoro', 'trou du cul', 'pédé',
+  // Abréviations volontairement très courtes (correspondance mot entier uniquement)
+  'tg', 'pd', 'stfu',
 ];
 
 function chargerMots() {
@@ -40,17 +46,22 @@ function normaliser(texte) {
     .replace(/3/g, 'e')
     .replace(/[4@]/g, 'a')
     .replace(/\$/g, 's')
-    .replace(/[^a-z]/g, ''); // ponctuation, espaces
+    .replace(/[^a-z]/g, ' '); // ponctuation → séparateur
 }
 
 function detecter(texte, mots) {
-  const normalise = normaliser(texte);
+  const avecEspaces = normaliser(texte);
+  const sansEspaces = avecEspaces.replace(/ /g, '');
   return mots.find((mot) => {
-    const cible = normaliser(mot);
+    const cible = normaliser(mot).replace(/ /g, '');
     if (!cible || cible.length < 2) return false;
-    // éviter les faux positifs ("tg" collé dans un mot) : correspondance par
-    // mot entier pour les termes très courts, par sous-chaîne pour les longs
-    return cible.length <= 3 ? normalise === cible : normalise.includes(cible);
+    // éviter les faux positifs : correspondance par mot entier pour les termes
+    // courts (≤ 5 lettres : "tg", "pd", "pédé" dans "dépédéca"…),
+    // par sous-chaîne pour les plus longs
+    if (cible.length <= 5) {
+      return avecEspaces.split(' ').includes(cible);
+    }
+    return sansEspaces.includes(cible);
   });
 }
 
