@@ -70,6 +70,15 @@ module.exports = {
         const existing = category.children.cache.find((c) => c.name === salonPlan.nom);
 
         const overwrites = [];
+        if (!salonPlan.prive && salonPlan.ecriture === 'lecture') {
+          // Salon d'affichage : lecture pour tous, écriture réservée au bot et aux modérateurices
+          overwrites.push({ id: guild.roles.everyone.id, deny: [PermissionFlagsBits.SendMessages] });
+          const modo = rolesCache['Modérateurice'];
+          if (modo) {
+            overwrites.push({ id: modo.id, allow: [PermissionFlagsBits.SendMessages] });
+          }
+          overwrites.push({ id: interaction.client.user.id, allow: [PermissionFlagsBits.SendMessages] });
+        }
         if (salonPlan.prive) {
           overwrites.push({ id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] });
           for (const nom of salonPlan.acces || []) {
@@ -89,7 +98,7 @@ module.exports = {
         }
 
         if (existing) {
-          if (salonPlan.prive && existing.type === ChannelType.GuildText) {
+          if ((salonPlan.prive || salonPlan.ecriture === 'lecture') && existing.type === ChannelType.GuildText) {
             try {
               await existing.permissionOverwrites.set(overwrites);
               existants.push(`salon #${salonPlan.nom} (permissions privées appliquées)`);

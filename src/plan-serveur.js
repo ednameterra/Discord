@@ -27,8 +27,10 @@ module.exports = {
     {
       nom: '📌 ACCUEIL',
       salons: [
-        { nom: 'annonces', sujet: 'Annonces officielles du Discord LFI — seul·es les modérateurices écrivent ici' },
-        { nom: 'bienvenue', sujet: 'Messages de bienvenue automatiques' },
+        { nom: 'annonces', sujet: 'Annonces officielles du Discord LFI — seul·es les modérateurices écrivent ici', ecriture: 'lecture',
+        },
+        { nom: 'bienvenue', sujet: 'Messages de bienvenue automatiques', ecriture: 'lecture',
+        },
         {
           nom: 'presentation',
           sujet: 'Présente-toi en quelques lignes après validation',
@@ -36,15 +38,18 @@ module.exports = {
           acces: ['Membre'],
         },
         { nom: 'café', sujet: 'Pause café : discussions légères, hors-sujet bienvenus, on fait connaissance ☕' },
-        { nom: 'guide-du-serveur', sujet: 'Mode d emploi du serveur : à lire en 5 minutes pour tout comprendre' },
+        { nom: 'guide-du-serveur', sujet: 'Mode d emploi du serveur : à lire en 5 minutes pour tout comprendre', ecriture: 'lecture',
+        },
       ],
     },
     {
       nom: 'ℹ️ INFORMATION',
       salons: [
-        { nom: 'actualites', sujet: 'Relais automatique des actualités et communiqués LFI' },
+        { nom: 'actualites', sujet: 'Relais automatique des actualités et communiqués LFI', ecriture: 'lecture',
+        },
         { nom: 'ressources', sujet: 'Documents, tracts, outils et liens utiles' },
-        { nom: 'reglement', sujet: 'Règlement du serveur — à lire avant de participer' },
+        { nom: 'reglement', sujet: 'Règlement du serveur — à lire avant de participer', ecriture: 'lecture',
+        },
         { nom: 'contenu-politique', sujet: 'Analyses, articles, vidéos et contenus politiques à partager' },
       ],
     },
@@ -90,7 +95,8 @@ module.exports = {
     {
       nom: '🎪 ÉVÉNEMENTIEL',
       salons: [
-        { nom: 'meetings', sujet: 'Fiches des meetings et grands rassemblements — inscription par boutons' },
+        { nom: 'meetings', sujet: 'Fiches des meetings et grands rassemblements — inscription par boutons', ecriture: 'lecture',
+        },
         { nom: 'covoiturage', sujet: 'Organisation des trajets : places dispo, départs, rendez-vous' },
       ],
     },
@@ -105,7 +111,8 @@ module.exports = {
       salons: [
         { nom: 'permanences', sujet: 'Annonces et comptes rendus des permanences' },
         { nom: 'reunions', sujet: 'Organisation des réunions : ordres du jour, comptes rendus' },
-        { nom: 'agenda', sujet: 'Agenda des événements à venir (relais automatique Action Populaire)' },
+        { nom: 'agenda', sujet: 'Agenda des événements à venir (relais automatique Action Populaire)', ecriture: 'lecture',
+        },
       ],
     },
     {
