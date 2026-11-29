@@ -122,4 +122,4 @@ function installerRelaisRss(client) {
   return () => clearInterval(timer);
 }
 
-module.exports = { installerRelaisRss };
+module.exports = { installerRelaisRss, extraireDuFlux, parser };
