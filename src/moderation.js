@@ -1,6 +1,8 @@
-// Modération intelligente : censure pédagogique des messages insultants.
+// Modération intelligente : censure pédagogique.
 // - Liste modifiable dans data/mots-interdits.json (sans redéployer)
-// - Suppression du message + rappel public bref du règlement
+// - Détection : insultes (LGBTphobes, racistes/négrophobes, sexistes, transphobes),
+//   majuscules hurlantes, spam de messages répétés
+// - Suppression du message + rappel public bref
 // - Trace complète dans #logs (contenu, auteur, salon)
 // - 3 avertissements → alerte aux modérateurices dans #mediation
 const { Events, EmbedBuilder } = require('discord.js');
@@ -12,17 +14,27 @@ const FICHIER_MOTS = path.join('data', 'mots-interdits.json');
 const FICHIER_AVERTISSEMENTS = path.join('data', 'avertissements.json');
 const SEUIL_ALERTE = 3;
 
+// NB : « nazi »/« facho » volontairement ABSENTS — qualifications politiques usuelles.
+// « fdp » absent : pas détectable de façon fiablement négative.
 const MOTS_PAR_DEFAUT = [
   // Insultes courantes
   'connard', 'connasse', 'enculé', 'salope', 'batard', 'pute',
-  'enfoiré', 'tapette', 'ntm', 'fdp',
-  // Termes discriminatoires (insultes racistes/homophobes manifestes —
-  // NB : "nazi"/"facho" volontairement ABSENTS : qualifications politiques usuelles)
-  'négro', 'bougnoule', 'bamboula', 'youpin', 'bicot',
-  'trou du cul', 'pédé',
-  // Abréviations volontairement très courtes (correspondance mot entier uniquement)
-  'tg', 'pd', 'stfu',
+  'enfoiré', 'ntm',
+  // Insultes sexistes
+  'pétasse', 'garce', 'chienne', 'traînée', 'trainee',
+  // Insultes LGBTphobes / transphobes
+  'pd', 'pédé', 'tapette', 'gouine', 'tarlouze', 'travlo', 'morphale',
+  // Insultes racistes / négrophobes
+  'négro', 'negro', 'bougnoule', 'bamboula', 'youpin', 'bicot',
+  'macaque', 'raton', 'sale arabe', 'sale noir',
 ];
+
+// Majuscules hurlantes : ≥ 15 lettres dont ≥ 70 % de capitales
+const SEUIL_CAPS_LONGUEUR = 15;
+const SEUIL_CAPS_RATIO = 0.7;
+// Spam : même contenu ≥ 3 fois en 60 s
+const SEUIL_SPAM = 3;
+const FENETRE_SPAM_MS = 60 * 1000;
 
 function chargerMots() {
   try {
@@ -38,7 +50,7 @@ function chargerMots() {
 }
 
 function normaliser(texte) {
-  return texte
+  return (texte || '')
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '') // accents
@@ -66,6 +78,13 @@ function detecter(texte, mots) {
   });
 }
 
+function estHurlant(texte) {
+  const lettres = (texte || '').replace(/[^a-zA-ZÀ-ÿ]/g, '');
+  if (lettres.length < SEUIL_CAPS_LONGUEUR) return false;
+  const majuscules = lettres.replace(/[^A-ZÀ-Þ]/g, '').length;
+  return majuscules / lettres.length >= SEUIL_CAPS_RATIO;
+}
+
 function chargerAvertissements() {
   try {
     return JSON.parse(fs.readFileSync(FICHIER_AVERTISSEMENTS, 'utf8'));
@@ -85,12 +104,9 @@ function sauvegarderAvertissements(memo) {
 
 function installerModeration(client) {
   const mots = chargerMots();
+  const dernierMessages = new Map(); // auteurId → [{ contenu, moment }]
 
-  client.on(Events.MessageCreate, async (message) => {
-    if (!message.guild || message.author.bot) return;
-    const detecte = detecter(message.content || '', mots);
-    if (!detecte) return;
-
+  async function censurer(message, motif, rappelTexte) {
     const membre = message.author;
     try {
       await message.delete();
@@ -104,16 +120,14 @@ function installerModeration(client) {
           .setColor(0xfee75c)
           .setTitle('⚠️ Message censuré')
           .setDescription(
-            `**Auteur :** ${membre.tag} (<@${membre.id}>)\n**Salon :** <#${message.channelId}>\n**Mot détecté :** ||${detecte}||\n\n**Contenu :**\n${(message.content || '').slice(0, 1000)}`,
+            `**Auteur :** ${membre.tag} (<@${membre.id}>)\n**Salon :** <#${message.channelId}>\n**Motif :** ${motif}\n\n**Contenu :**\n${(message.content || '').slice(0, 1000)}`,
           )
           .setTimestamp()],
       }).catch(() => {});
     }
 
     // Rappel public bref
-    const rappel = await message.channel.send(
-      `⚠️ <@${membre.id}>, ton message a été supprimé — le respect est de mise dans le labo. En cas de question, contacte une modérateurice.`,
-    ).catch(() => null);
+    const rappel = await message.channel.send(rappelTexte).catch(() => null);
     if (rappel) {
       setTimeout(() => rappel.delete().catch(() => {}), 30 * 1000);
     }
@@ -130,7 +144,7 @@ function installerModeration(client) {
       if (mediation) {
         await mediation.send(
           `🚨 **<@${membre.id}> (${membre.tag}) a atteint ${avertissements[membre.id]} messages censurés.** ` +
-          `Dernier salon : <#${message.channelId}>, mot détecté : ||${detecte}||. ` +
+          `Dernier salon : <#${message.channelId}>, motif : ${motif}. ` +
           `Les traces sont dans #logs — à vous d'estimer s'il faut un contact, un rappel ou une exclusion.`,
         ).catch(() => {});
       }
@@ -138,9 +152,58 @@ function installerModeration(client) {
       avertissements[membre.id] = 0;
       sauvegarderAvertissements(avertissements);
     }
+  }
+
+  client.on(Events.MessageCreate, async (message) => {
+    if (!message.guild || message.author.bot) return;
+    const contenu = message.content || '';
+
+    // 1. Insultes et termes haineux
+    const detecte = detecter(contenu, mots);
+    if (detecte) {
+      await censurer(
+        message,
+        `mot interdit (||${detecte}||)`,
+        `⚠️ <@${message.author.id}>, ton message a été supprimé — le respect est de mise dans le labo. En cas de question, contacte une modérateurice.`,
+      );
+      return;
+    }
+
+    // 2. Majuscules hurlantes
+    if (estHurlant(contenu)) {
+      await censurer(
+        message,
+        'majuscules hurlantes',
+        `⚠️ <@${message.author.id}>, évite d'écrire TOUT EN MAJUSCULES — on t'entend déjà très bien 🙏`,
+      );
+      return;
+    }
+
+    // 3. Spam : même message répété
+    const cle = normaliser(contenu);
+    if (cle) {
+      const maintenant = Date.now();
+      const historique = (dernierMessages.get(message.author.id) || [])
+        .filter((m) => maintenant - m.moment < FENETRE_SPAM_MS);
+      historique.push({ contenu: cle, moment: maintenant });
+      dernierMessages.set(message.author.id, historique);
+
+      const repetitions = historique.filter((m) => m.contenu === cle).length;
+      if (repetitions >= SEUIL_SPAM) {
+        dernierMessages.set(message.author.id, []);
+        await censurer(
+          message,
+          'spam (message répété)',
+          `⚠️ <@${message.author.id}>, pas la peine de répéter — ton message a été vu. Évite le spam, camarade.`,
+        );
+        return;
+      }
+    }
   });
 
-  console.log(`Modération active (${mots.length} mots interdits, liste modifiable dans ${FICHIER_MOTS}).`);
+  console.log(
+    `Modération active (${mots.length} mots interdits, liste modifiable dans ${FICHIER_MOTS} ; + majuscules et spam).`,
+  );
 }
 
-module.exports = { installerModeration, detecter, normaliser, chargerMots };
+module.exports = { installerModeration, detecter, normaliser, chargerMots, estHurlant };
