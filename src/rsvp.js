@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { EmbedBuilder } = require('discord.js');
+const { EmbedBuilder, MessageFlags } = require('discord.js');
 
 const FICHIER = path.join('data', 'rsvp.json');
 const REPONSES = ['oui', 'peutetre', 'non'];
@@ -23,6 +23,26 @@ function libelleCompteur(fiche) {
   return `✅ ${fiche.oui.length} · 🤔 ${fiche.peutetre.length} · ❌ ${fiche.non.length}`;
 }
 
+// Affiche les réponses avec les prénoms — bien plus lisible que de simples compteurs.
+function libelleReponses(fiche, guild, max = 10) {
+  function prenoms(ids) {
+    const noms = ids.map((id) => {
+      const membre = guild?.members?.cache?.get(id);
+      return membre?.displayName || membre?.user?.username || `<@${id}>`;
+    });
+    if (noms.length > max) {
+      return `${noms.slice(0, max).join(', ')}… (+${noms.length - max})`;
+    }
+    return noms.join(', ') || '—';
+  }
+  const lignes = [
+    `✅ Je viens (${fiche.oui.length})\n${prenoms(fiche.oui)}`,
+    `🤔 Peut-être (${fiche.peutetre.length})\n${prenoms(fiche.peutetre)}`,
+    `❌ Je ne viens pas (${fiche.non.length})\n${prenoms(fiche.non)}`,
+  ];
+  return lignes.join('\n\n');
+}
+
 async function gererBouton(interaction) {
   const [, evenementId, reponse] = interaction.customId.split(';');
   if (!REPONSES.includes(reponse)) return;
@@ -41,16 +61,20 @@ async function gererBouton(interaction) {
   sauvegarder(donnees);
 
   const embed = EmbedBuilder.from(interaction.message.embeds[0]);
-  const compteur = libelleCompteur(fiche);
+  const reponses = libelleReponses(fiche, interaction.guild);
   const champ = (embed.data.fields || []).findIndex((f) => f.name === 'Inscrit·es');
   if (champ >= 0) {
-    embed.spliceFields(champ, 1, { name: 'Inscrit·es', value: compteur, inline: true });
+    embed.spliceFields(champ, 1, { name: 'Inscrit·es', value: reponses, inline: false });
   } else {
-    embed.addFields({ name: 'Inscrit·es', value: compteur, inline: true });
+    embed.addFields({ name: 'Inscrit·es', value: reponses, inline: false });
   }
 
   await interaction.update({ embeds: [embed] });
+  await interaction.followUp({
+    content: `C'est noté ! Ton choix : ${LIBELLES[reponse]}`,
+    flags: MessageFlags.Ephemeral,
+  }).catch(() => {});
   console.log(`RSVP ${evenementId.slice(0, 8)}… : ${interaction.user.tag} → ${LIBELLES[reponse]}`);
 }
 
-module.exports = { gererBouton, LIBELLES, libelleCompteur };
+module.exports = { gererBouton, LIBELLES, libelleCompteur, libelleReponses };
