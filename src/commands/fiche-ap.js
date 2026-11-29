@@ -79,7 +79,7 @@ async function chargerEvenement(id) {
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('fiche-ap')
-    .setDescription('Crée une fiche événement dans #meetings à partir d’un lien Action Populaire')
+    .setDescription('Crée une fiche événement dans #agenda depuis un lien Action Populaire')
     .addStringOption((o) =>
       o.setName('lien')
         .setDescription('URL de l’événement Action Populaire (actionpopulaire.fr/evenements/…)')
