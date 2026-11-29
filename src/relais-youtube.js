@@ -1,5 +1,6 @@
 const { EmbedBuilder } = require('discord.js');
 const { extraireDuFlux } = require('./relais-rss');
+const { creerMemoire } = require('./memoire');
 
 // Flux RSS natifs des chaînes YouTube officielles.
 const FLUX_PAR_DEFAUT = [
@@ -19,7 +20,7 @@ function installerRelaisYoutube(client) {
     return () => {};
   }
 
-  const vus = new Set();
+  const vus = creerMemoire('youtube-vus.json');
 
   async function verifierFlux() {
     const guilds = [...client.guilds.cache.values()];
@@ -40,9 +41,7 @@ function installerRelaisYoutube(client) {
         const items = (feed.items || []).slice(0, 5);
         for (const item of items.reverse()) {
           const guid = item.guid || item.link;
-          if (!guid || vus.has(guid)) continue;
-          vus.add(guid);
-          if (vus.size > 500) vus.delete(vus.values().next().value);
+          if (!guid || !vus.noter(guid)) continue;
 
           const embed = new EmbedBuilder()
             .setColor(0xff0000)

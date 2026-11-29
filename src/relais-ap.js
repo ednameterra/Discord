@@ -1,6 +1,7 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const GROUPES = require('./groupes-ap');
 const { LIBELLES, libelleCompteur } = require('./rsvp');
+const { creerMemoire } = require('./memoire');
 
 const HEADERS = {
   'User-Agent':
@@ -16,7 +17,7 @@ function installerRelaisAp(client) {
     return () => {};
   }
 
-  const vus = new Set();
+  const vus = creerMemoire('ap-vus.json');
 
   async function salonAgenda(guild) {
     const salon = guild.channels.cache.get(salonId);
@@ -78,8 +79,7 @@ function installerRelaisAp(client) {
           const evenements = await reponse.json();
           for (const evt of evenements) {
             const cle = `${groupe.id}:${evt.id}`;
-            if (vus.has(cle)) continue;
-            vus.add(cle);
+            if (!vus.noter(cle)) continue;
             if (new Date(evt.startTime).getTime() >= maintenant) {
               await publier(guild, groupe.nom, evt);
             }

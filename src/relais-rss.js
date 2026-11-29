@@ -1,5 +1,6 @@
 const { EmbedBuilder } = require('discord.js');
 const Parser = require('rss-parser');
+const { creerMemoire } = require('./memoire');
 
 const parser = new Parser({
   timeout: 15000,
@@ -76,7 +77,7 @@ function installerRelaisRss(client) {
     return () => {};
   }
 
-  const vus = new Set();
+  const vus = creerMemoire('rss-vus.json');
 
   async function verifierFlux() {
     const guilds = [...client.guilds.cache.values()];
@@ -86,9 +87,7 @@ function installerRelaisRss(client) {
         const items = (feed.items || []).slice(0, 5);
         for (const item of items.reverse()) {
           const guid = item.guid || item.link;
-          if (!guid || vus.has(guid)) continue;
-          vus.add(guid);
-          if (vus.size > 500) vus.delete(vus.values().next().value);
+          if (!guid || !vus.noter(guid)) continue;
 
           const embed = new EmbedBuilder()
             .setColor(0xe02b2b)
