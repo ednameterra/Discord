@@ -19,7 +19,7 @@ module.exports = {
       const messages = await interaction.channel.messages.fetch({ limit: nb });
       const supprimes = await interaction.channel.bulkDelete(messages, true);
       await interaction.editReply(
-        `🗑️ ${supprimes.size} message(s) supprimé(s) dans #${interaction.channel.name}.\n\n💡 Redémarre le bot (Ctrl+C puis npm start) pour que le relais republie les derniers articles.`,
+        `🗑️ ${supprimes.size} message(s) supprimé(s) dans #${interaction.channel.name}.\n\nℹ️ Les messages supprimés ne seront pas republiés automatiquement — le relais ne relaie que les nouveaux contenus.`,
       );
     } catch (error) {
       await interaction.editReply(`❌ Échec de la purge : ${error.message}`);
