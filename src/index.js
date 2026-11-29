@@ -16,6 +16,7 @@ function battementDeCoeur(client) {
 }
 const config = require('./config');
 const { installerObservateurLogs } = require('./observateur-logs');
+const { installerModeration } = require('./moderation');
 const { installerRelaisRss } = require('./relais-rss');
 const { installerRelaisYoutube } = require('./relais-youtube');
 const { installerRelaisAp } = require('./relais-ap');
@@ -44,6 +45,7 @@ for (const file of fs.readdirSync(commandsPath).filter((f) => f.endsWith('.js'))
 client.once(Events.ClientReady, (c) => {
   console.log(`Connecté en tant que ${c.user.tag}`);
   installerObservateurLogs(client);
+  installerModeration(client);
   installerRelaisRss(client);
   installerRelaisYoutube(client);
   installerRelaisAp(client);
