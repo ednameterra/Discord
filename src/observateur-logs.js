@@ -1,8 +1,9 @@
 const { Events, EmbedBuilder } = require('discord.js');
+const { trouverSalonLogs } = require('./salon-logs');
 
 function installerObservateurLogs(client) {
   function salonLogs(guild) {
-    return guild.channels.cache.get(process.env.LOG_CHANNEL_ID);
+    return trouverSalonLogs(guild);
   }
 
   async function envoyer(guild, embed) {
