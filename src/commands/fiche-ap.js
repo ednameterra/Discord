@@ -84,6 +84,9 @@ module.exports = {
       o.setName('lien')
         .setDescription('URL de l’événement Action Populaire (actionpopulaire.fr/evenements/…)')
         .setRequired(true))
+    .addChannelOption((o) =>
+      o.setName('salon')
+        .setDescription('Salon de destination (défaut : #agenda, l’agenda de la circo)'))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles),
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -106,11 +109,11 @@ module.exports = {
       return;
     }
 
-    const salonId = process.env.MEETINGS_CHANNEL_ID
-      || process.env.MEETINGS_CHANNEL;
-    const salon = interaction.guild.channels.cache.get(salonId);
+    // Destination : salon choisi, sinon #agenda (l’agenda de la circo)
+    const salon = interaction.options.getChannel('salon')
+      || interaction.guild.channels.cache.get(process.env.AGENDA_CHANNEL_ID);
     if (!salon?.isTextBased()) {
-      await interaction.editReply('❌ Salon #meetings introuvable — vérifie MEETINGS_CHANNEL_ID dans le .env.');
+      await interaction.editReply('❌ Salon introuvable — choisis un salon texte ou vérifie AGENDA_CHANNEL_ID dans le .env.');
       return;
     }
 
