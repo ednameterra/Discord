@@ -8,6 +8,74 @@ const HEADERS = {
   'Accept-Language': 'fr-FR,fr;q=0.9',
 };
 
+function decoderEntites(texte) {
+  return (texte || '')
+    .replace(/&agrave;|&aacute;/g, 'à')
+    .replace(/&egrave;|&eacute;/g, 'é')
+    .replace(/&egrave;/g, 'è')
+    .replace(/&eacute;/g, 'é')
+    .replace(/&ecirc;/g, 'ê')
+    .replace(/&agrave;/g, 'à')
+    .replace(/&ocirc;/g, 'ô')
+    .replace(/&ucirc;/g, 'û')
+    .replace(/&middot;/g, '·')
+    .replace(/&ocirccedil;/g, 'ç')
+    .replace(/&ccedil;/g, 'ç')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#x27;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&');
+}
+
+// Charge un événement AP : d'abord l'API (souvent 401 sans session),
+// sinon repli sur la page publique (les données sont dans le JSON __NEXT_DATA__).
+async function chargerEvenement(id) {
+  // 1. Tentative API
+  try {
+    const reponse = await fetch(`https://actionpopulaire.fr/api/evenements/${id}/`, { headers: HEADERS });
+    if (reponse.ok) {
+      const donnees = await reponse.json();
+      if (donnees?.id) return donnees;
+    }
+  } catch {}
+
+  // 2. Repli : parse de la page publique (JSON-LD schema.org Event)
+  const reponse = await fetch(`https://actionpopulaire.fr/evenements/${id}/`, {
+    headers: { ...HEADERS, Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' },
+  });
+  if (!reponse.ok) throw new Error(`page HTTP ${reponse.status}`);
+  const html = await reponse.text();
+
+  const blocs = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+  for (const bloc of blocs) {
+    let ld;
+    try {
+      ld = JSON.parse(bloc[1]);
+    } catch {
+      continue;
+    }
+    if (ld?.['@type'] !== 'Event' || !ld.name) continue;
+
+    // mise en forme au format attendu par la fiche
+    const adresse = ld.location?.address;
+    const lieu = [
+      ld.location?.name,
+      adresse?.streetAddress?.trim(),
+      [adresse?.postalCode, adresse?.addressLocality].filter(Boolean).join(' '),
+    ].filter(Boolean).join(', ');
+    return {
+      id,
+      name: ld.name,
+      startTime: ld.startDate,
+      endTime: ld.endDate,
+      location: { name: ld.location?.name, shortAddress: lieu || ld.location?.name },
+      illustration: ld.image ? { banner: ld.image } : null,
+      description: decoderEntites(ld.description || ''),
+    };
+  }
+  throw new Error('événement introuvable dans la page');
+}
+
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('fiche-ap')
@@ -30,9 +98,7 @@ module.exports = {
 
     let evenement;
     try {
-      const reponse = await fetch(`https://actionpopulaire.fr/api/evenements/${id}/`, { headers: HEADERS });
-      if (!reponse.ok) throw new Error(`API HTTP ${reponse.status}`);
-      evenement = await reponse.json();
+      evenement = await chargerEvenement(id);
     } catch (error) {
       await interaction.editReply(
         `❌ Impossible de lire l’événement sur Action Populaire (${error.message}). Vérifie que le lien est complet et public.`,
@@ -63,6 +129,10 @@ module.exports = {
       )
       .setFooter({ text: 'Source : Action Populaire (fiche manuelle)' })
       .setTimestamp();
+
+    if (evenement.description) {
+      embed.setDescription(evenement.description.slice(0, 300));
+    }
 
     if (evenement.illustration?.banner) {
       embed.setImage(evenement.illustration.banner);
