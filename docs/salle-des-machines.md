@@ -55,10 +55,11 @@ Pour les personnes qui galèrent à s'inscrire : lien vers le guide d'inscriptio
 ## Message 4 — Déploiement du bot (réservé à ed, à épingler)
 
 ```
-🚀 METTRE À JOUR LE BOT (serveur Oracle, si ed n'est pas dispo)
+🚀 METTRE À JOUR LE BOT — réservé à ed (l'IP et la clé restent chez ed)
 
+Pour un déploiement : contacter ed, qui suivra cette procédure :—
 1. Vérifier que la PR est bien mergée sur GitHub (branche main).
-2. SSH : ssh -i <clé> ubuntu@129.151.236.35
+2. SSH depuis le PC d'ed : ssh -i <clé> ubuntu@<IP du serveur>
 3. Puis sur le serveur :
    cd ~/Discord
    git pull
