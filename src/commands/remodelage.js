@@ -171,13 +171,19 @@ module.exports = {
 
     const lines = ['**Remodelage terminé**', ''];
     if (crees.length) lines.push(`🆕 Créés :\n${crees.map((s) => `• ${s}`).join('\n')}`);
-    if (existants.length) lines.push(`✅ Déjà présents / à jour :\n${existants.map((s) => `• ${s}`).join('\n')}`);
+    if (existants.length) {
+      const perms = existants.filter((s) => s.includes('permissions appliquées')).length;
+      const autres = existants.length - perms;
+      lines.push(`✅ ${perms} salon(s) et catégories mis à jour (permissions appliquées)`);
+      if (autres > 0) lines.push(`• ${autres} déjà présents sans changement`);
+    }
     if (echecs.length) {
       lines.push(`❌ Échecs :\n${echecs.map((s) => `• ${s}`).join('\n')}`);
       lines.push('', '💡 Cause fréquente : permission « Gérer les salons » ou « Gérer les rôles » manquante sur le rôle du bot.');
     }
     lines.push('', '⚠️ Les salons qui ne sont pas dans le plan ne sont jamais supprimés — utilise /nettoyage-doublons pour éliminer les copies accidentelles.');
 
-    await interaction.editReply(lines.join('\n'));
+    // Garde-fou : ne jamais dépasser la limite de 2000 caractères de Discord
+    await interaction.editReply(lines.join('\n').slice(0, 1900));
   },
 };
