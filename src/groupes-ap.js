@@ -7,4 +7,5 @@ module.exports = [
   { nom: "Groupe d'action Limoux et environs", id: '892287be-9883-4355-b935-53554e58bd83' },
   { nom: 'GA Insoumis du Quercorb', id: '38a8076b-b35c-4690-9842-aa1d8d973777' },
   { nom: 'HVA (Haute Vallée Audoise)', id: '15722688-bbc8-433e-917c-5da2b41e19dc' },
+  { nom: 'Boucle départementale de l\'Aude', id: '31a1606d-6db6-4fd2-91db-13e88f5bbacc' },
 ];
