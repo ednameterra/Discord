@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder, MessageFlags } = require('discord.js');
 const config = require('../config');
+const { trouverSalonLogs } = require('../salon-logs');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -20,7 +21,7 @@ module.exports = {
     await member.roles.remove(config.roles.aVerifier);
     await member.roles.add(config.roles.membre);
 
-    const salonLogs = interaction.guild.channels.cache.get(process.env.LOG_CHANNEL_ID);
+    const salonLogs = trouverSalonLogs(interaction.guild);
     if (salonLogs?.isTextBased()) {
       await salonLogs.send({
         embeds: [new EmbedBuilder()
