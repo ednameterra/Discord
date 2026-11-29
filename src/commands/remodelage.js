@@ -91,6 +91,10 @@ module.exports = {
           ows.push({ id: modo.id, allow: [PermissionFlagsBits.SendMessages] });
         }
         ows.push({ id: botId, allow: [PermissionFlagsBits.SendMessages] });
+      } else {
+        // Salon ordinaire : garantir simplement que le bot peut y écrire
+        // (les salons créés à la main n'ont pas d'overwrite bot sinon).
+        ows.push({ id: botId, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] });
       }
       return ows;
     }
