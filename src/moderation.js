@@ -16,9 +16,10 @@ const MOTS_PAR_DEFAUT = [
   // Insultes courantes
   'connard', 'connasse', 'enculé', 'salope', 'batard', 'pute',
   'enfoiré', 'tapette', 'ntm', 'fdp',
-  // Termes haineux / discriminatoires
-  'nazi', 'facho', 'négro', 'bougnoule', 'bamboula', 'youpin', 'bicot',
-  'ristoro', 'trou du cul', 'pédé',
+  // Termes discriminatoires (insultes racistes/homophobes manifestes —
+  // NB : "nazi"/"facho" volontairement ABSENTS : qualifications politiques usuelles)
+  'négro', 'bougnoule', 'bamboula', 'youpin', 'bicot',
+  'trou du cul', 'pédé',
   // Abréviations volontairement très courtes (correspondance mot entier uniquement)
   'tg', 'pd', 'stfu',
 ];
