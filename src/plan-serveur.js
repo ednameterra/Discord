@@ -90,7 +90,7 @@ module.exports = {
       acces: ['Modérateurice'],
       salons: [
         { nom: 'mediation', sujet: 'Gestion des conflits et des situations tendues — accès restreint' },
-        { nom: 'percho-modos', sujet: 'Percho des modérateurices — commandes du bot et procédures du labo' },
+        { nom: 'salle-des-machines', sujet: 'Salle des machines — commandes du bot et procédures du labo' },
       ],
     },
     {

@@ -1,4 +1,4 @@
-# Percho des modérateurices — #percho-modos
+# Salle des machines — #salle-des-machines
 
 Salon privé (catégorie 🛡️ MÉDIATION, rôle **Modérateurice** uniquement).
 Chaque bloc ci-dessous est un message prêt à coller dans le salon, puis à épingler.
