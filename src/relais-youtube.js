@@ -1,0 +1,80 @@
+const { EmbedBuilder } = require('discord.js');
+const { extraireDuFlux } = require('./relais-rss');
+
+// Flux RSS natifs des chaînes YouTube officielles.
+const FLUX_PAR_DEFAUT = [
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UCKHKSD-yanY2ZwwU_4Tgf0w', // La France insoumise
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UCk-_PEY3iC6DIGJKuoEe9bw', // Jean-Luc Mélenchon
+];
+
+function installerRelaisYoutube(client) {
+  const salonId = process.env.YOUTUBE_CHANNEL_ID;
+  const feeds = (process.env.YOUTUBE_FEED_URLS || FLUX_PAR_DEFAUT.join(','))
+    .split(',')
+    .map((u) => u.trim())
+    .filter(Boolean);
+
+  if (!salonId) {
+    console.log('Relais YouTube inactif (YOUTUBE_CHANNEL_ID non configuré).');
+    return () => {};
+  }
+
+  const vus = new Set();
+
+  async function verifierFlux() {
+    const guilds = [...client.guilds.cache.values()];
+    for (const url of feeds) {
+      try {
+        const reponse = await fetch(url, {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
+            Accept: 'application/rss+xml,application/atom+xml,application/xml,*/*',
+            'Accept-Language': 'fr-FR,fr;q=0.9',
+          },
+        });
+        if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+        const xml = await reponse.text();
+        const { parser } = require('./relais-rss');
+        const feed = await parser.parseString(xml);
+        const items = (feed.items || []).slice(0, 5);
+        for (const item of items.reverse()) {
+          const guid = item.guid || item.link;
+          if (!guid || vus.has(guid)) continue;
+          vus.add(guid);
+          if (vus.size > 500) vus.delete(vus.values().next().value);
+
+          const embed = new EmbedBuilder()
+            .setColor(0xff0000)
+            .setTitle(item.title || 'Nouvelle vidéo')
+            .setURL(item.link)
+            .setDescription(
+              (item.contentSnippet || item.content || 'Nouvelle vidéo publiée.').slice(0, 300),
+            )
+            .setFooter({ text: feed.title || 'YouTube' })
+            .setTimestamp(new Date(item.isoDate || Date.now()));
+
+          const image = extraireDuFlux(item) // media:thumbnail dans le flux YouTube
+            || `https://i.ytimg.com/vi/${(item.link || '').match(/[?&]v=([\w-]{11})/)?.[1]}/hqdefault.jpg`;
+          if (image) embed.setImage(image);
+
+          for (const guild of guilds) {
+            const salon = guild.channels.cache.get(salonId);
+            if (salon?.isTextBased()) {
+              await salon.send({ embeds: [embed] }).catch(() => {});
+            }
+          }
+        }
+      } catch (error) {
+        console.error(`Flux YouTube ${url} échoué :`, error.message);
+      }
+    }
+  }
+
+  const timer = setInterval(verifierFlux, 60 * 60 * 1000);
+  verifierFlux();
+  console.log(`Relais YouTube actif (${feeds.length} chaîne(s), toutes les heures, vers le salon ${salonId}).`);
+  return () => clearInterval(timer);
+}
+
+module.exports = { installerRelaisYoutube };
