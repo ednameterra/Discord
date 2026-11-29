@@ -25,7 +25,7 @@ async function trouverOuCreerRole(guild, rolePlan, crees, existants, echecs) {
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('remodelage')
-    .setDescription("Crée les rôles, catégories et salons du plan LFI, applique les permissions (ignore les doublons existants)")
+    .setDescription("Crée les rôles, catégories et salons du plan, applique les permissions")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
