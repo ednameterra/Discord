@@ -17,6 +17,16 @@ function installerRelaisAp(client) {
     return () => {};
   }
 
+  // Migration : l'ancienne mémoire notait les événements par « groupe:evt » —
+  // on normalise en ID seul pour que les événements déjà publiés ne reviennent pas.
+  try {
+    const fs = require('node:fs');
+    const fichier = require('node:path').join('data', 'ap-vus.json');
+    const anciens = JSON.parse(fs.readFileSync(fichier, 'utf8'));
+    const normalises = [...new Set(anciens.map((cle) => String(cle).split(':').pop()))];
+    fs.writeFileSync(fichier, JSON.stringify(normalises, null, 2));
+  } catch {}
+
   const vus = creerMemoire('ap-vus.json');
 
   async function salonAgenda(guild) {
@@ -78,8 +88,9 @@ function installerRelaisAp(client) {
           if (!reponse.ok) continue;
           const evenements = await reponse.json();
           for (const evt of evenements) {
-            const cle = `${groupe.id}:${evt.id}`;
-            if (!vus.noter(cle)) continue;
+            // Un événement co-organisé apparaît dans le flux de chaque groupe :
+            // on note par ID d'événement seul, sinon il serait publié une fois par groupe.
+            if (!vus.noter(evt.id)) continue;
             if (new Date(evt.startTime).getTime() >= maintenant) {
               await publier(guild, groupe.nom, evt);
             }
