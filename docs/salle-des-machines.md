@@ -15,7 +15,12 @@ Chaque bloc ci-dessous est un message prêt à coller dans le salon, puis à ép
 /purger nombre — supprime les N derniers messages du salon (à utiliser avec parcimonie)
 /meeting — publie une fiche événement dans #meetings avec boutons d'inscription
   options : titre, date (JJ/MM/AAAA HH:MM), lieu, ville, venir (comment s'y rendre), lien, details, image
-/remodelage — recrée/applique le plan du serveur (salons + permissions). Sans danger : ne supprime rien
+/fiche-ap lien — crée une fiche événement dans #agenda depuis un lien Action Populaire
+  (événements membres, hors-groupes… ; option salon pour une autre destination)
+/odj — publie un ordre du jour (titre, date tolérante « demain 20h », 1 à 5 points) ; défaut #reunions
+/combien — chiffres du labo : membres, validé·es, inscriptions en cours
+/programme — publie la fiche interactive « L'Avenir en commun » (menu par partie)
+/remodelage — réapplique le plan du serveur (salons + permissions). Sans danger : ne supprime rien
 /nettoyage-doublons — détecte et supprime les catégories/salons en doublon (garde le plus ancien)
 /permissions — audit des rôles + permissions de chaque salon (fichier texte joint)
 /supprimer-salon nom — supprime un salon (irréversible)
