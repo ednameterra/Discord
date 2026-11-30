@@ -21,9 +21,9 @@ Après un `/remodelage` (qui crée le salon), copier-coller chacun de ces 5 mess
 > 📂 **Les espaces du serveur**
 >
 > **📌 ACCUEIL** — annonces officielles, bienvenue, présentations, café, ce guide
-> **ℹ️ INFORMATION** — `#actualites` (communiqués LFI automatiques), `#ressources`, `#contenu-politique`
+> **ℹ️ INFORMATION** — `#actualites` (communiqués LFI automatiques), `#ressources`, `#reglement`, `#contenu-politique`
 > **🏘️ GROUPES D'ACTION** — un salon par GA : trouve le tien, discute, coordonne
-> **🗓️ ORGANISATION** — `#agenda` (événements avec boutons d'inscription), `#permanences`, `#reunions`
+> **🗓️ ORGANISATION** — `#agenda` (événements avec boutons d'inscription), `#permanences`, `#reunions`, `#comptes-rendus` (les CR des réunions)
 > **🗳️ PARTICIPATION** — `#suggestions` et `#sondages` : ta voix compte
 > **🎪 ÉVÉNEMENTIEL** — `#meetings` (fiches des meetings et grands rassemblements, avec inscription) et `#covoiturage` (organisation des trajets)
 > **🗺️ CIRCONSCRIPTIONS** — l'espace de la circo
