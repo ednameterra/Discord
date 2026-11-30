@@ -37,8 +37,15 @@ function installerRappelsAp(client) {
     let nouvelles = 0;
 
     for (const guild of client.guilds.cache.values()) {
-      const salon = guild.channels.cache.get(salonId);
-      if (!salon?.isTextBased()) continue;
+      const salonParDefaut = guild.channels.cache.get(salonId);
+      if (!salonParDefaut?.isTextBased()) continue;
+
+      // Chaque groupe peut avoir une destination dédiée (ex. boucle → #calendrier-departement)
+      const salonPour = (groupe) => {
+        const id = (groupe.salonIdEnv && process.env[groupe.salonIdEnv]) || salonId;
+        const salon = guild.channels.cache.get(id);
+        return salon?.isTextBased() ? salon : null;
+      };
 
       for (const groupe of GROUPES) {
         try {
@@ -69,9 +76,12 @@ function installerRappelsAp(client) {
               .setFooter({ text: 'Rappel automatique — Action Populaire' })
               .setTimestamp();
 
-            await salon.send({ content: '@here', embeds: [embed] }).catch(() => {});
-            memoire.push(evt.id);
-            nouvelles += 1;
+            const salon = salonPour(groupe);
+            if (salon) {
+              await salon.send({ content: '@here', embeds: [embed] }).catch(() => {});
+              memoire.push(evt.id);
+              nouvelles += 1;
+            }
           }
         } catch (error) {
           console.error(`Rappel J-1 ${groupe.nom} échoué :`, error.message);
