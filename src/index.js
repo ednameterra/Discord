@@ -1,6 +1,6 @@
 require('dotenv').config();
 
-const { Client, GatewayIntentBits, Collection, Events } = require('discord.js');
+const { Client, GatewayIntentBits, Collection, Events, MessageFlags } = require('discord.js');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -76,6 +76,22 @@ client.on(Events.InteractionCreate, async (interaction) => {
       await gererBouton(interaction);
     } catch (error) {
       console.error('RSVP échoué :', error);
+    }
+    return;
+  }
+
+  if (interaction.isStringSelectMenu() && interaction.customId === 'programme') {
+    try {
+      const { PARTIES, liensChapitres } = require('./programme');
+      const partie = PARTIES.find((p) => p.cle === interaction.values[0]);
+      if (!partie) return;
+      const chapitres = liensChapitres(partie);
+      await interaction.reply({
+        content: `📖 **${partie.titre}**\n${partie.url}${chapitres ? `\n\n${chapitres}` : ''}`,
+        flags: MessageFlags.Ephemeral,
+      });
+    } catch (error) {
+      console.error('Menu programme échoué :', error);
     }
     return;
   }
