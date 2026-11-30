@@ -15,29 +15,67 @@ Ce fil reste accessible pendant et après la visio pour le live (questions, lien
 📝 **Les comptes rendus vont dans #comptes-rendus** — un CR par message, rien d’autre.`;
 
 const NOM_SALON = 'Réunion';
-const DELAI_MS = 12 * 60 * 60 * 1000;
+
+// État persistant (survit aux redémarrages du bot) :
+// « sessionOuverte » = le salon vocal est/était occupé depuis le dernier message de règles.
+const FICHIER_ETAT = require('node:path').join('data', 'visio-etat.json');
+
+function chargerEtat() {
+  try {
+    const fs = require('node:fs');
+    return JSON.parse(fs.readFileSync(FICHIER_ETAT, 'utf8'));
+  } catch {
+    return { sessionOuverte: false, dernierMessage: 0 };
+  }
+}
+
+function sauvegarderEtat(etat) {
+  try {
+    const fs = require('node:fs');
+    fs.mkdirSync('data', { recursive: true });
+    fs.writeFileSync(FICHIER_ETAT, JSON.stringify(etat, null, 2));
+  } catch {}
+}
 
 function installerReglesVisio(client) {
-  let dernierEnvoi = 0;
+  // Au démarrage : si le salon est vide mais qu'une session était ouverte
+  // (redémarrage du bot pendant la nuit, crash…), on referme la session.
+  try {
+    const reunion = client.channels.cache.find((c) => c.name === NOM_SALON);
+    if (reunion && reunion.members?.size === 0) {
+      const etat = chargerEtat();
+      if (etat.sessionOuverte) {
+        sauvegarderEtat({ sessionOuverte: false, dernierMessage: etat.dernierMessage });
+      }
+    }
+  } catch {}
 
   client.on(Events.VoiceStateUpdate, async (ancien, nouveau) => {
     try {
       const salon = nouveau.channel;
       if (!salon || salon.name !== NOM_SALON) return;
-      // Déclencher seulement quand la salle passe de vide à occupée
-      if (salon.members.size !== 1) return;
-      if (Date.now() - dernierEnvoi < DELAI_MS) return;
       if (!salon.isTextBased()) return;
 
-      dernierEnvoi = Date.now();
+      // Dernière personne partie → la session se termine
+      if (salon.members.size === 0) {
+        sauvegarderEtat({ sessionOuverte: false, dernierMessage: chargerEtat().dernierMessage });
+        return;
+      }
+
+      // Première personne arrivée ET aucune session en cours → nouvelles règles
+      if (salon.members.size !== 1) return;
+      const etat = chargerEtat();
+      if (etat.sessionOuverte) return;
+
+      sauvegarderEtat({ sessionOuverte: true, dernierMessage: Date.now() });
       await salon.send(MESSAGE);
-      console.log('Règles de visio envoyées dans le salon vocal Réunion.');
+      console.log('Règles de visio envoyées dans le salon vocal Réunion (nouvelle session).');
     } catch (error) {
       console.error('Envoi des règles de visio échoué :', error.message);
     }
   });
 
-  console.log('Règles de visio actives (salon Réunion, à la 1re connexion).');
+  console.log('Règles de visio actives (salon Réunion, une fois par session de visio).');
 }
 
 module.exports = { installerReglesVisio };
