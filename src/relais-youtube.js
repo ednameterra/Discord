@@ -45,35 +45,50 @@ function installerRelaisYoutube(client) {
           if (!guid || !vus.noter(guid)) continue;
           if (amorceVide) continue; // mémoire repartie de zéro : on marque vu sans republier
 
-          // Le flux YouTube place titre et description dans media:group
-          // (et les renvoie parfois sous forme de tableau)
-          const groupe = item['media:group'] || {};
-          const premier = (v) => (Array.isArray(v) ? v[0] : v);
-          const titre = premier(groupe['media:title']) || item.title || 'Nouvelle vidéo';
-          const description = String(premier(groupe['media:description']) || '').trim()
-            || item.contentSnippet || item.content || 'Nouvelle vidéo publiée.';
-
-          const embed = new EmbedBuilder()
-            .setColor(0xff0000)
-            .setTitle(String(titre).slice(0, 250))
-            .setURL(item.link)
-            .setDescription(
-              description.slice(0, 300),
-            )
-            .setFooter({ text: feed.title || 'YouTube' })
-            .setTimestamp(new Date(item.isoDate || Date.now()));
-
-          const image = extraireDuFlux(item) // media:thumbnail dans le flux YouTube
-            || `https://i.ytimg.com/vi/${(item.link || '').match(/[?&]v=([\w-]{11})/)?.[1]}/hqdefault.jpg`;
-          if (image) embed.setImage(image);
+          // Identification de la vidéo et de son type
+          const lien = item.link || '';
+          const videoId = lien.match(/[?&]v=([\w-]{11})/)?.[1]
+            || lien.match(/youtube\.com\/shorts\/([\w-]{11})/)?.[1]
+            || (item.guid || '').replace('yt:video:', '');
+          // URL canonique « watch » : seule forme qui déclenche le lecteur intégré Discord
+          const lienLecture = videoId ? `https://www.youtube.com/watch?v=${videoId}` : lien;
+          const estShort = /\/shorts\//.test(lien);
 
           for (const guild of guilds) {
             const salon = guild.channels.cache.get(salonId);
-            if (salon?.isTextBased()) {
-              // L'URL dans le contenu du message déclenche l'aperçu vidéo natif de Discord
-              // (lecteur intégré) en plus de la fiche.
-              await salon.send({ content: item.link, embeds: [embed] }).catch(() => {});
+            if (!salon?.isTextBased()) continue;
+
+            // SHORT : pas de fiche (titre = date, description = bio de chaîne) —
+            // juste le lien canonique, qui affiche le lecteur intégré jouable.
+            if (estShort) {
+              await salon.send({
+                content: `🎬 Nouveau short — ${feed.title || 'YouTube'}\n${lienLecture}`,
+              }).catch(() => {});
+              continue;
             }
+
+            // VIDÉO CLASSIQUE : fiche (titre + description) + lien pour le lecteur intégré
+            const groupe = item['media:group'] || {};
+            const premier = (v) => (Array.isArray(v) ? v[0] : v);
+            const titre = premier(groupe['media:title']) || item.title || 'Nouvelle vidéo';
+            const description = String(premier(groupe['media:description']) || '').trim()
+              || item.contentSnippet || item.content || 'Nouvelle vidéo publiée.';
+
+            const embed = new EmbedBuilder()
+              .setColor(0xff0000)
+              .setTitle(String(titre).slice(0, 250))
+              .setURL(lienLecture)
+              .setDescription(
+                description.slice(0, 300),
+              )
+              .setFooter({ text: feed.title || 'YouTube' })
+              .setTimestamp(new Date(item.isoDate || Date.now()));
+
+            const image = extraireDuFlux(item) // media:thumbnail dans le flux YouTube
+              || (videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null);
+            if (image) embed.setImage(image);
+
+            await salon.send({ content: lienLecture, embeds: [embed] }).catch(() => {});
           }
         }
       } catch (error) {
