@@ -65,9 +65,11 @@ module.exports = {
         let cible = '?';
         if (ow.type === 0) {
           const r = guild.roles.cache.get(ow.id);
-          cible = `rôle ${r ? r.name : ow.id}`;
+          cible = `rôle ${r ? r.name : ow.id}${r?.id === guild.roles.everyone.id ? ' (@everyone)' : ''}`;
         } else if (ow.type === 1) {
-          cible = 'tous (@everyone)';
+          // type 1 = un MEMBRE (le bot en pratique) — et non @everyone
+          const m = await guild.members.fetch(ow.id).catch(() => null);
+          cible = `membre ${m ? m.user.tag : ow.id}`;
         } else {
           const m = await guild.members.fetch(ow.id).catch(() => null);
           cible = `membre ${m ? m.user.tag : ow.id}`;
