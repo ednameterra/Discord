@@ -41,6 +41,7 @@ async function evenementsDeLaSemaine() {
   const maintenant = Date.now();
   const dans7j = maintenant + 7 * 24 * 60 * 60 * 1000;
   const evenements = [];
+  const vus = new Set(); // un événement co-organisé apparaît dans chaque flux : une seule ligne
 
   for (const groupe of GROUPES) {
     try {
@@ -51,8 +52,10 @@ async function evenementsDeLaSemaine() {
       if (!reponse.ok) continue;
       const liste = await reponse.json();
       for (const evt of liste) {
+        if (vus.has(evt.id)) continue;
         const debut = new Date(evt.startTime).getTime();
         if (debut >= maintenant && debut <= dans7j) {
+          vus.add(evt.id);
           evenements.push({ groupe: groupe.nom, evt });
         }
       }
