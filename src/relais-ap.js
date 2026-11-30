@@ -28,6 +28,7 @@ function installerRelaisAp(client) {
   } catch {}
 
   const vus = creerMemoire('ap-vus.json');
+  const amorceVide = vus.etaitVide();
 
   function salonPour(guild, groupe) {
     const id = (groupe.salonIdEnv && process.env[groupe.salonIdEnv]) || salonId;
@@ -93,6 +94,7 @@ function installerRelaisAp(client) {
             // Un événement co-organisé apparaît dans le flux de chaque groupe :
             // on note par ID d'événement seul, sinon il serait publié une fois par groupe.
             if (!vus.noter(evt.id)) continue;
+            if (amorceVide) continue; // mémoire repartie de zéro : on marque vu sans republier
             if (new Date(evt.startTime).getTime() >= maintenant) {
               await publier(guild, groupe, evt);
             }
