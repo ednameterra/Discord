@@ -9,6 +9,14 @@ const JOURnee = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', timeZone: 'E
 const HEURE = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', hour12: false, timeZone: 'Europe/Paris' });
 const DATE_ISO = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' });
 
+// NB : HEURE.format() renvoie « 10 h » (suffixe fr) — Number() donnerait NaN.
+// On extrait l'heure via formatToParts, qui renvoie la valeur brute.
+function heureParis(date) {
+  const parts = HEURE.formatToParts(date);
+  const brut = parts.find((p) => p.type === 'hour')?.value ?? 'NaN';
+  return Number(brut);
+}
+
 const HEADERS = {
   'User-Agent':
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
@@ -133,7 +141,7 @@ function installerBrief(client) {
     const memo = chargerMemo();
     const maintenant = new Date();
     const jour = JOURnee.format(maintenant);
-    const heure = Number(HEURE.format(maintenant));
+    const heure = heureParis(maintenant);
     const dateDuJour = DATE_ISO.format(maintenant);
 
     if (jour !== 'lundi' || heure !== 10 || memo.dernier === dateDuJour) return;
