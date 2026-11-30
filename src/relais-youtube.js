@@ -70,7 +70,9 @@ function installerRelaisYoutube(client) {
           for (const guild of guilds) {
             const salon = guild.channels.cache.get(salonId);
             if (salon?.isTextBased()) {
-              await salon.send({ embeds: [embed] }).catch(() => {});
+              // L'URL dans le contenu du message déclenche l'aperçu vidéo natif de Discord
+              // (lecteur intégré) en plus de la fiche.
+              await salon.send({ content: item.link, embeds: [embed] }).catch(() => {});
             }
           }
         }
