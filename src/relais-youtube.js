@@ -39,7 +39,9 @@ function installerRelaisYoutube(client) {
         const xml = await reponse.text();
         const { parser } = require('./relais-rss');
         const feed = await parser.parseString(xml);
-        const items = (feed.items || []).slice(0, 5);
+        // Tout le flux (15 contenus) : une vidéo publiée pendant un arrêt du bot
+        // est rattrapée au redémarrage au lieu d'être perdue — la mémoire déduplique.
+        const items = (feed.items || []).slice(0, 15);
         for (const item of items.reverse()) {
           const guid = item.guid || item.link;
           if (!guid || !vus.noter(guid)) continue;
