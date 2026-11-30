@@ -88,6 +88,15 @@ async function dernierArticle() {
   }
 }
 
+// Permet à la commande /brief de déclencher l'envoi manuellement
+let declencheurManuel = null;
+
+async function envoyerBriefMaintenant() {
+  if (!declencheurManuel) return false;
+  await declencheurManuel();
+  return true;
+}
+
 function installerBrief(client) {
   const salonId = process.env.BRIEF_CHANNEL_ID;
   if (!salonId) {
@@ -152,8 +161,9 @@ function installerBrief(client) {
 
   const timer = setInterval(verifier, 5 * 60 * 1000);
   verifier();
+  declencheurManuel = envoyer;
   console.log(`Brief hebdo actif (lundi 10h, salon ${salonId}).`);
   return () => clearInterval(timer);
 }
 
-module.exports = { installerBrief };
+module.exports = { installerBrief, envoyerBriefMaintenant };
