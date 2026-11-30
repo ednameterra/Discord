@@ -29,12 +29,14 @@ function installerRelaisAp(client) {
 
   const vus = creerMemoire('ap-vus.json');
 
-  async function salonAgenda(guild) {
-    const salon = guild.channels.cache.get(salonId);
+  function salonPour(guild, groupe) {
+    const id = (groupe.salonIdEnv && process.env[groupe.salonIdEnv]) || salonId;
+    const salon = guild.channels.cache.get(id);
     return salon?.isTextBased() ? salon : null;
   }
 
   async function publier(guild, groupe, evenement) {
+    // « groupe » = l'objet du groupe (avec sa destination de salon éventuelle)
     const debut = new Date(evenement.startTime).getTime();
     const fin = new Date(evenement.endTime).getTime();
     const lieu = evenement.location?.shortAddress || evenement.location?.name || 'Lieu à préciser';
@@ -44,7 +46,7 @@ function installerRelaisAp(client) {
       .setTitle(`📅 ${evenement.name}`)
       .setURL(`https://actionpopulaire.fr/evenements/${evenement.id}/`)
       .addFields(
-        { name: 'Groupe', value: groupe, inline: true },
+        { name: 'Groupe', value: groupe.nom, inline: true },
         { name: 'Quand ?', value: `<t:${Math.floor(debut / 1000)}:F>\nJusqu'à <t:${Math.floor(fin / 1000)}:t>`, inline: true },
         { name: 'Où ?', value: lieu, inline: true },
         { name: 'Inscrit·es', value: libelleCompteur({ oui: [], peutetre: [], non: [] }), inline: true },
@@ -56,7 +58,7 @@ function installerRelaisAp(client) {
       embed.setImage(evenement.illustration.banner);
     }
 
-    const salon = await salonAgenda(guild);
+    const salon = salonPour(guild, groupe);
     if (salon) {
       const boutons = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
@@ -92,7 +94,7 @@ function installerRelaisAp(client) {
             // on note par ID d'événement seul, sinon il serait publié une fois par groupe.
             if (!vus.noter(evt.id)) continue;
             if (new Date(evt.startTime).getTime() >= maintenant) {
-              await publier(guild, groupe.nom, evt);
+              await publier(guild, groupe, evt);
             }
           }
         } catch (error) {
