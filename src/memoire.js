@@ -7,10 +7,15 @@ const path = require('path');
 function creerMemoire(nomFichier, max = 500) {
   const fichier = path.join('data', nomFichier);
   let ensemble = new Set();
+  let demarrageAVide = false;
   try {
     ensemble = new Set(JSON.parse(fs.readFileSync(fichier, 'utf8')));
   } catch {
-    ensemble = new Set();
+    // Fichier absent, vide ou corrompu (édition manuelle ratée, crash disque…) :
+    // on part d'une mémoire VIDE, et le relais NE PUBLIE RIEN au premier cycle
+    // (il marque les contenus actuels comme vus) — jamais de republication en masse.
+    demarrageAVide = ensemble.size === 0;
+    console.warn(`⚠️ Mémoire ${fichier} absente ou illisible — amorce silencieuse (aucune republication).`);
   }
 
   function sauvegarder() {
@@ -23,6 +28,11 @@ function creerMemoire(nomFichier, max = 500) {
   }
 
   return {
+    // True si la mémoire vient de partir de zéro — le relais doit s'abstenir
+    // de publier pendant ce premier cycle (les contenus ne sont que marqués vus).
+    etaitVide() {
+      return demarrageAVide;
+    },
     // Renvoie true si la clé est NOUVELLE (et la retient), false si déjà vue.
     noter(cle) {
       if (ensemble.has(cle)) return false;

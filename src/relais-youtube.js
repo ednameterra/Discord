@@ -21,6 +21,7 @@ function installerRelaisYoutube(client) {
   }
 
   const vus = creerMemoire('youtube-vus.json');
+  const amorceVide = vus.etaitVide();
 
   async function verifierFlux() {
     const guilds = [...client.guilds.cache.values()];
@@ -42,6 +43,7 @@ function installerRelaisYoutube(client) {
         for (const item of items.reverse()) {
           const guid = item.guid || item.link;
           if (!guid || !vus.noter(guid)) continue;
+          if (amorceVide) continue; // mémoire repartie de zéro : on marque vu sans republier
 
           // Le flux YouTube place titre et description dans media:group
           // (et les renvoie parfois sous forme de tableau)

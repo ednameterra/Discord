@@ -78,6 +78,7 @@ function installerRelaisRss(client) {
   }
 
   const vus = creerMemoire('rss-vus.json');
+  const amorceVide = vus.etaitVide();
 
   async function verifierFlux() {
     const guilds = [...client.guilds.cache.values()];
@@ -88,6 +89,7 @@ function installerRelaisRss(client) {
         for (const item of items.reverse()) {
           const guid = item.guid || item.link;
           if (!guid || !vus.noter(guid)) continue;
+          if (amorceVide) continue; // mémoire repartie de zéro : on marque vu sans republier
 
           const embed = new EmbedBuilder()
             .setColor(0xe02b2b)
