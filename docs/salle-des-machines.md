@@ -20,6 +20,7 @@ Chaque bloc ci-dessous est un message prêt à coller dans le salon, puis à ép
 /odj — publie un ordre du jour (titre, date tolérante « demain 20h », 1 à 5 points) ; défaut #reunions
 /combien — chiffres du labo : membres, validé·es, inscriptions en cours
 /programme — publie la fiche interactive « L'Avenir en commun » (menu par partie)
+/brief — envoie le brief de la semaine immédiatement dans #annonces (rattrapage du lundi 10h)
 /remodelage — réapplique le plan du serveur (salons + permissions). Sans danger : ne supprime rien
 /nettoyage-doublons — détecte et supprime les catégories/salons en doublon (garde le plus ancien)
 /permissions — audit des rôles + permissions de chaque salon (fichier texte joint)
