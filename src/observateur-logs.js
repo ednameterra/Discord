@@ -38,6 +38,21 @@ function installerObservateurLogs(client) {
       .setTimestamp());
   });
 
+  // Purge (/purger) : les suppressions groupées déclenchent MessageDeleteBulk,
+  // pas MessageDelete — sans ça, une purge ne laissait aucune trace.
+  client.on(Events.MessageDeleteBulk, (messages, channel) => {
+    if (!channel.guild) return;
+    envoyer(channel.guild, new EmbedBuilder()
+      .setColor(0x99295c)
+      .setTitle('🧹 Purge de messages')
+      .setDescription(
+        `**Salon :** <#${channel.id}>
+**Messages supprimés :** ${messages.size}
+\n*(suppression groupée — contenus individuels non conservés ; le contenu insultant censuré est journalisé à part, message par message)*`,
+      )
+      .setTimestamp());
+  });
+
   client.on(Events.MessageDelete, (message) => {
     if (!message.guild || message.author?.bot) return;
     envoyer(message.guild, new EmbedBuilder()
