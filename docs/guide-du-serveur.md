@@ -69,3 +69,17 @@ Après un `/remodelage` (qui crée le salon), copier-coller chacun de ces 5 mess
 > **« Un problème, un conflit ? »** → Contacte une modérateurice en privé — il existe un espace `#mediation` dédié à la gestion des conflits.
 >
 > **« Je quitte le Discord »** → Ta présence ne t'engage à rien, tu peux revenir quand tu veux. L'historique reste : tu pourras te remettre à niveau en 5 minutes.
+
+## Message 6 — Inviter un·e camarade
+
+> 🤝 **Faire grandir le labo**
+>
+> Tu connais quelqu'un qui devrait être ici ? C'est très simple :
+>
+> 1. Clic sur le nom du serveur (en haut à gauche) → **Inviter des gens**
+> 2. Copie le lien et envoie-le en privé (WhatsApp, SMS, mail…)
+> 3. La personne arrive dans #bienvenue, se présente dans #presentation — et une modérateurice la valide
+>
+> **Elle galère avec Discord ?** Envoie-lui le guide d'inscription pas à pas (ordinateur et smartphone) — il est fait pour les premières fois : demande-le à une modérateurice ou va voir le guide d'inscription partagé dans #guide-du-serveur.
+>
+> Un·e nouveau·elle = une voix de plus pour la 3e circo. Merci pour elle ! 💪

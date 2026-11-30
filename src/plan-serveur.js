@@ -113,6 +113,7 @@ module.exports = {
       salons: [
         { nom: 'permanences', sujet: 'Annonces et comptes rendus des permanences' },
         { nom: 'reunions', sujet: 'Organisation des réunions : ordres du jour, comptes rendus' },
+        { nom: 'comptes-rendus', sujet: 'Comptes rendus des réunions — un CR par message, rien d’autre', ecriture: 'lecture' },
         { nom: 'agenda', sujet: 'Agenda des événements à venir (relais automatique Action Populaire)', ecriture: 'lecture',
         },
       ],
