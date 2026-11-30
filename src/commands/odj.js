@@ -55,9 +55,22 @@ function versTimestamp(saisie) {
   }
 
   if (!base || Number.isNaN(base.getTime())) return null;
-  const date = new Date(base.getFullYear(), base.getMonth(), base.getDate(), heure, minute, 0);
-  if (Number.isNaN(date.getTime())) return null;
-  return Math.floor(date.getTime() / 1000);
+  // Heure de PARIS — le serveur tourne en UTC : il faut retirer le décalage
+  // Europe/Paris à cette date (DST ou non), comme dans /meeting.
+  const guess = Date.UTC(base.getFullYear(), base.getMonth(), base.getDate(), heure, minute, 0);
+  const parts = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Europe/Paris',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: 'numeric',
+    hour12: false,
+    minute: '2-digit',
+  }).formatToParts(new Date(guess));
+  const p = (t) => Number(parts.find((x) => x.type === t).value);
+  const asUTC = Date.UTC(p('year'), p('month') - 1, p('day'), p('hour') % 24, p('minute'));
+  const decalageMin = (asUTC - guess) / 60000;
+  return Math.floor((guess - decalageMin * 60000) / 1000);
 }
 
 module.exports = {
