@@ -32,6 +32,7 @@ const client = new Client({
     GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildVoiceStates, // suivi des connexions aux salons vocaux (règles de visio)
   ],
 });
 
