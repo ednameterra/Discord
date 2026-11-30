@@ -29,6 +29,23 @@ const MOTS_PAR_DEFAUT = [
   'macaque', 'raton', 'sale arabe', 'sale noir',
 ];
 
+// Liens externes limités aux salons d'accueil (#bienvenue, #presentation) :
+// les liens se partagent dans les salons de discussion, pas à l'entrée du serveur.
+const SALONS_LIENS_LIMITES = ['bienvenue', 'presentation'];
+const DOMAINES_AUTORISES = [
+  'lafranceinsoumise.fr', 'actionpopulaire.fr', 'melenchon2027.fr',
+  'ednameterra.github.io', 'discord.gg', 'discord.com', 'github.com',
+];
+
+function lienInterdit(texte) {
+  const urls = (texte || '').match(/https?:\/\/[^\s<>]+/gi) || [];
+  return urls.find((u) => {
+    const domaine = u.replace(/^https?:\/\//i, '').replace(/^www\./i, '').toLowerCase();
+    const autorise = DOMAINES_AUTORISES.some((d) => domaine === d || domaine.startsWith(`${d}/`));
+    return !autorise;
+  });
+}
+
 // Majuscules hurlantes : ≥ 15 lettres dont ≥ 70 % de capitales
 const SEUIL_CAPS_LONGUEUR = 15;
 const SEUIL_CAPS_RATIO = 0.7;
@@ -157,6 +174,19 @@ function installerModeration(client) {
   client.on(Events.MessageCreate, async (message) => {
     if (!message.guild || message.author.bot) return;
     const contenu = message.content || '';
+
+    // 0. Liens externes dans les salons d'accueil uniquement
+    if (SALONS_LIENS_LIMITES.includes(message.channel.name)) {
+      const lien = lienInterdit(contenu);
+      if (lien) {
+        await censurer(
+          message,
+          `lien externe dans #${message.channel.name} (||${lien.slice(0, 60)}||)`,
+          `⚠️ <@${message.author.id}>, les liens externes ne sont pas permis dans ce salon — présente-toi plutôt, les échanges et partages se font dans les salons de discussion 🙏`,
+        );
+        return;
+      }
+    }
 
     // 1. Insultes et termes haineux
     const detecte = detecter(contenu, mots);
