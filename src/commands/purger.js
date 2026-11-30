@@ -1,4 +1,5 @@
-const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags, EmbedBuilder } = require('discord.js');
+const { trouverSalonLogs } = require('../salon-logs');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -18,6 +19,23 @@ module.exports = {
     try {
       const messages = await interaction.channel.messages.fetch({ limit: nb });
       const supprimes = await interaction.channel.bulkDelete(messages, true);
+
+      // Journal de la purge dans #logs (directement, sans dépendre de l'événement gateway)
+      if (supprimes.size > 0) {
+        const salonLogs = trouverSalonLogs(interaction.guild);
+        if (salonLogs?.isTextBased()) {
+          await salonLogs.send({
+            embeds: [new EmbedBuilder()
+              .setColor(0x99295c)
+              .setTitle('🧹 Purge de messages')
+              .setDescription(
+                `**Salon :** <#${interaction.channel.id}>\n**Messages supprimés :** ${supprimes.size}\n**Par :** <@${interaction.user.id}>`,
+              )
+              .setTimestamp()],
+          }).catch(() => {});
+        }
+      }
+
       await interaction.editReply(
         `🗑️ ${supprimes.size} message(s) supprimé(s) dans #${interaction.channel.name}.\n\nℹ️ Les messages supprimés ne seront pas republiés automatiquement — le relais ne relaie que les nouveaux contenus.`,
       );
