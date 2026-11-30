@@ -5,7 +5,7 @@
 > **S'organiser**
 > • Guide du serveur : #guide-du-serveur (5 min, répond à 90 % des questions)
 > • Guide d'inscription pas à pas (pour les nouvelles et nouveaux, ordinateur et smartphone) — demander à une modérateurice
-> • La carte interactive de la circo (implantation des GA) : https://ednameterra.github.io/Projets-LFI-public/carte-attribution/
+> • La carte interactive de la circo (implantation des GA) — épinglée dans #aude-3
 >
 > **Documents de campagne**
 > • Charte d'engagement des candidat·es investis par la FI : https://lafranceinsoumise.fr/wp-content/uploads/2026/11/Charte-dengagement-des-candidats-investis-par-la-France-insoumise.pdf
