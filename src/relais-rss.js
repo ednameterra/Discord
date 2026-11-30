@@ -11,7 +11,7 @@ const parser = new Parser({
     'Accept-Language': 'fr-FR,fr;q=0.9',
   },
   customFields: {
-    item: ['media:content', 'media:thumbnail', 'content:encoded', 'content:encoded#'],
+    item: ['media:content', 'media:thumbnail', 'media:group', 'content:encoded', 'content:encoded#'],
   },
 });
 
