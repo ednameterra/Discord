@@ -1,10 +1,61 @@
 const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder, MessageFlags, ChannelType } = require('discord.js');
 
+// Parseur de date tolérant : accepte JJ/MM/AAAA (ou JJ-MM-AAAA, AAAA-MM-JJ),
+// année à 2 chiffres, heure facultative (défaut 20:00), « aujourd'hui »/« demain »,
+// « 20h30 » ou « 20:30 ». Renvoie [timestamp, description] ou null.
 function versTimestamp(saisie) {
-  const m = saisie.match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}):(\d{2})$/);
-  if (!m) return null;
-  const [, jj, mm, aaaa, hh, min] = m;
-  const date = new Date(`${aaaa}-${mm}-${jj}T${hh.padStart(2, '0')}:${min}:00`);
+  let texte = (saisie || '').trim().toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/[–—]/g, '-');
+
+  // Jour relatif
+  const aujourdhui = new Date();
+  let base = null;
+  const relatif = texte.match(/^(aujourd['’]?hui|demain|ce soir|demain soir|j\s*[-+]?\s*[1-3])\b/);
+  let reste = texte;
+  if (relatif) {
+    base = new Date(aujourdhui);
+    const mot = relatif[1];
+    if (mot.startsWith('demain')) {
+      base.setDate(base.getDate() + 1);
+    } else if (/j/.test(mot)) {
+      const decalage = Number(mot.replace(/[^1-3]/g, '')) || 1;
+      base.setDate(base.getDate() + decalage);
+    }
+    reste = texte.slice(mot.length).trim();
+  }
+
+  // Heure : « 20:30 », « 20h30 », « 20 h », « 20h »
+  let heure = 20;
+  let minute = 0;
+  const mHeure = reste.match(/(\d{1,2})\s*[:hH]\s*(\d{2})?/);
+  if (mHeure) {
+    heure = parseInt(mHeure[1], 10);
+    if (mHeure[2]) minute = parseInt(mHeure[2], 10);
+    reste = (reste.slice(0, mHeure.index) + reste.slice(mHeure.index + mHeure[0].length)).trim();
+  }
+
+  // Date explicite (si pas de jour relatif)
+  if (!base) {
+    const mIso = reste.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    const mFr = reste.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+    if (mIso) {
+      base = new Date(Number(mIso[1]), Number(mIso[2]) - 1, Number(mIso[3]));
+    } else if (mFr) {
+      let aaaa = mFr[3];
+      if (aaaa.length === 2) aaaa = `20${aaaa}`;
+      const jj = Number(mFr[1]);
+      const mm = Number(mFr[2]);
+      if (jj < 1 || jj > 31 || mm < 1 || mm > 12) return null;
+      base = new Date(Number(aaaa), mm - 1, jj);
+    } else {
+      return null;
+    }
+    reste = '';
+  }
+
+  if (!base || Number.isNaN(base.getTime())) return null;
+  const date = new Date(base.getFullYear(), base.getMonth(), base.getDate(), heure, minute, 0);
   if (Number.isNaN(date.getTime())) return null;
   return Math.floor(date.getTime() / 1000);
 }
@@ -14,7 +65,7 @@ module.exports = {
     .setName('odj')
     .setDescription('Publie un ordre du jour de réunion (défaut : #reunions)')
     .addStringOption((o) => o.setName('titre').setDescription('Ex : Visio de circo du 2 décembre').setRequired(true))
-    .addStringOption((o) => o.setName('date').setDescription('Date et heure : JJ/MM/AAAA HH:MM').setRequired(true))
+    .addStringOption((o) => o.setName('date').setDescription('Ex : 02/12/2026 20:30 — ou « demain 20h », « 2026-12-02 » (heure défaut 20h)').setRequired(true))
     .addStringOption((o) => o.setName('point1').setDescription('Premier point de l’ordre du jour').setRequired(true))
     .addStringOption((o) => o.setName('point2').setDescription('Deuxième point (facultatif)'))
     .addStringOption((o) => o.setName('point3').setDescription('Troisième point (facultatif)'))
@@ -45,7 +96,12 @@ module.exports = {
     const saisiDate = interaction.options.getString('date');
     const ts = versTimestamp(saisiDate);
     if (!ts) {
-      await interaction.editReply('❌ Date invalide — format attendu : JJ/MM/AAAA HH:MM (ex : 02/12/2026 20:30).');
+      await interaction.editReply(
+        `❌ Je n'ai pas compris la date « ${saisiDate.slice(0, 50)} » — exemples valides :\n` +
+        '• `02/12/2026 20:30` (ou `2/12/26`, `02-12-2026 20h30` — slash ou tiret, heure facultative : 20h par défaut)\n' +
+        '• `2026-12-02` (format ISO)\n' +
+        "• `demain 20h`, `ce soir 20h30`, `aujourd'hui 18h`, `j+2 15h`",
+      );
       return;
     }
 
