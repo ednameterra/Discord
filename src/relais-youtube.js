@@ -43,12 +43,20 @@ function installerRelaisYoutube(client) {
           const guid = item.guid || item.link;
           if (!guid || !vus.noter(guid)) continue;
 
+          // Le flux YouTube place titre et description dans media:group
+          // (et les renvoie parfois sous forme de tableau)
+          const groupe = item['media:group'] || {};
+          const premier = (v) => (Array.isArray(v) ? v[0] : v);
+          const titre = premier(groupe['media:title']) || item.title || 'Nouvelle vidéo';
+          const description = String(premier(groupe['media:description']) || '').trim()
+            || item.contentSnippet || item.content || 'Nouvelle vidéo publiée.';
+
           const embed = new EmbedBuilder()
             .setColor(0xff0000)
-            .setTitle(item.title || 'Nouvelle vidéo')
+            .setTitle(String(titre).slice(0, 250))
             .setURL(item.link)
             .setDescription(
-              (item.contentSnippet || item.content || 'Nouvelle vidéo publiée.').slice(0, 300),
+              description.slice(0, 300),
             )
             .setFooter({ text: feed.title || 'YouTube' })
             .setTimestamp(new Date(item.isoDate || Date.now()));
