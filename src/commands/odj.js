@@ -52,12 +52,15 @@ module.exports = {
     const points = [];
     for (let i = 1; i <= 5; i += 1) {
       const p = interaction.options.getString(`point${i}`);
-      if (p) points.push(p);
+      // Limite Discord : 1024 caractères par champ d'embed
+      if (p) points.push(p.slice(0, 1024));
     }
 
+    // Limites Discord : titre ≤ 256 caractères, description ≤ 4096
+    const titreTronque = titre.length > 250 ? `${titre.slice(0, 250)}…` : titre;
     const embed = new EmbedBuilder()
       .setColor(0x99295c)
-      .setTitle(`📋 ${titre}`)
+      .setTitle(`📋 ${titreTronque}`)
       .setDescription(`**Quand :** <t:${ts}:F>\n\n**Ordre du jour :**`)
       .addFields(
         ...points.map((p, idx) => ({ name: `${idx + 1}.`, value: p, inline: false })),
