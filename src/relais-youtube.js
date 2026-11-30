@@ -67,28 +67,12 @@ function installerRelaisYoutube(client) {
               continue;
             }
 
-            // VIDÉO CLASSIQUE : fiche (titre + description) + lien pour le lecteur intégré
-            const groupe = item['media:group'] || {};
-            const premier = (v) => (Array.isArray(v) ? v[0] : v);
-            const titre = premier(groupe['media:title']) || item.title || 'Nouvelle vidéo';
-            const description = String(premier(groupe['media:description']) || '').trim()
-              || item.contentSnippet || item.content || 'Nouvelle vidéo publiée.';
-
-            const embed = new EmbedBuilder()
-              .setColor(0xff0000)
-              .setTitle(String(titre).slice(0, 250))
-              .setURL(lienLecture)
-              .setDescription(
-                description.slice(0, 300),
-              )
-              .setFooter({ text: feed.title || 'YouTube' })
-              .setTimestamp(new Date(item.isoDate || Date.now()));
-
-            const image = extraireDuFlux(item) // media:thumbnail dans le flux YouTube
-              || (videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null);
-            if (image) embed.setImage(image);
-
-            await salon.send({ content: lienLecture, embeds: [embed] }).catch(() => {});
+            // VIDÉO CLASSIQUE : lien canonique seul — Discord génère son aperçu natif
+            // (lecteur jouable + titre + vignette + description). Une fiche en plus
+            // SUPPRIMERAIT cet aperçu : Discord n'affiche jamais deux embeds pour un message.
+            await salon.send({
+              content: `📺 Nouvelle vidéo — ${feed.title || 'YouTube'}\n${lienLecture}`,
+            }).catch(() => {});
           }
         }
       } catch (error) {
