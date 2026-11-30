@@ -11,7 +11,8 @@ const MESSAGE = `📋 **RÈGLES DE LA VISIO** — à lire avant de parler
 💬 Les questions à la fin, sauf invitation de l'animateurice
 🤝 On laisse finir, on se coupe avec élégance — la visio est un outil militant
 
-Ce fil reste accessible pendant et après la visio : liens, docs et compte rendus ici.`;
+Ce fil reste accessible pendant et après la visio pour le live (questions, liens du moment).
+📝 **Les comptes rendus vont dans #comptes-rendus** — un CR par message, rien d’autre.`;
 
 const NOM_SALON = 'Réunion';
 const DELAI_MS = 12 * 60 * 60 * 1000;
