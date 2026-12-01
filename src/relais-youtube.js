@@ -18,6 +18,7 @@ const FLUX_PAR_DEFAUT = [
   'https://www.youtube.com/feeds/videos.xml?channel_id=UC-e0hilusTvqgqfCgLyGBnQ', // Leïla Chaibi
   'https://www.youtube.com/feeds/videos.xml?channel_id=UCj2V2Z3tK322C9Mrp8jegmA', // Emma Fourreau
   'https://www.youtube.com/feeds/videos.xml?channel_id=UCTvFnak43HO59JMpxtKy3vg', // Ségolène Amiot
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UC4PE-TUsXUGdtPR3nCc6KBg', // Nathalie Oziol (Hérault, Montpellier — la plus proche de la 3e Aude)
 ];
 
 function installerRelaisYoutube(client) {
