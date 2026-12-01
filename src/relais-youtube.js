@@ -6,6 +6,7 @@ const { creerMemoire } = require('./memoire');
 const FLUX_PAR_DEFAUT = [
   'https://www.youtube.com/feeds/videos.xml?channel_id=UCKHKSD-yanY2ZwwU_4Tgf0w', // La France insoumise
   'https://www.youtube.com/feeds/videos.xml?channel_id=UCk-_PEY3iC6DIGJKuoEe9bw', // Jean-Luc Mélenchon
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UCHTEGIA9QrWAOw6cCeHX0FQ', // FI — Assemblée nationale
 ];
 
 function installerRelaisYoutube(client) {
