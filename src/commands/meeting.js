@@ -81,7 +81,7 @@ module.exports = {
         { name: 'Lieu', value: lieu, inline: true },
         { name: 'Inscrit·es', value: libelleCompteur({ oui: [], peutetre: [], non: [] }), inline: true },
       )
-      .setFooter({ text: `Fiche événement — créée par ${interaction.user.tag}` })
+      .setFooter({ text: `Fiche événement — créée par ${interaction.member?.displayName || interaction.user.username}` })
       .setTimestamp();
 
     const image = interaction.options.getString('image');

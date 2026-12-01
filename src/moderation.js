@@ -137,7 +137,7 @@ function installerModeration(client) {
           .setColor(0xfee75c)
           .setTitle('⚠️ Message censuré')
           .setDescription(
-            `**Auteur :** ${membre.tag} (<@${membre.id}>)\n**Salon :** <#${message.channelId}>\n**Motif :** ${motif}\n\n**Contenu :**\n${(message.content || '').slice(0, 1000)}`,
+            `**Auteur :** ${membre.displayName || membre.user?.tag || membre.id} (<@${membre.id}>)\n**Salon :** <#${message.channelId}>\n**Motif :** ${motif}\n\n**Contenu :**\n${(message.content || '').slice(0, 1000)}`,
           )
           .setTimestamp()],
       }).catch(() => {});
@@ -160,7 +160,7 @@ function installerModeration(client) {
       );
       if (mediation) {
         await mediation.send(
-          `🚨 **<@${membre.id}> (${membre.tag}) a atteint ${avertissements[membre.id]} messages censurés.** ` +
+          `🚨 **<@${membre.id}> (${membre.displayName || membre.user?.tag || membre.id}) a atteint ${avertissements[membre.id]} messages censurés.** ` +
           `Dernier salon : <#${message.channelId}>, motif : ${motif}. ` +
           `Les traces sont dans #logs — à vous d'estimer s'il faut un contact, un rappel ou une exclusion.`,
         ).catch(() => {});

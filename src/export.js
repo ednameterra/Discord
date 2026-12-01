@@ -27,7 +27,7 @@ async function exportChannel(channel, outDir) {
     const ordered = [...batch.values()].reverse();
     for (const msg of ordered) {
       const date = new Date(msg.createdTimestamp).toISOString().replace('T', ' ').slice(0, 16);
-      lines.push(`**${msg.author.tag}** — ${date} (UTC)`);
+      lines.push(`**${msg.member?.displayName || msg.author.tag}** — ${date} (UTC)`);
       if (msg.content) lines.push(msg.content);
       for (const embed of msg.embeds) {
         lines.push(`> [embed] ${(embed.title || embed.description || '').slice(0, 200)}`);

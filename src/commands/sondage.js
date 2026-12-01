@@ -24,7 +24,7 @@ module.exports = {
       .setColor(0xe02b2b)
       .setTitle(`🗳️ ${question}`)
       .setDescription(`${description}\n\n*Vote en cliquant sur la réaction sous ce message.*`)
-      .setFooter({ text: `Sondage lancé par ${interaction.user.tag}` })
+      .setFooter({ text: `Sondage lancé par ${interaction.member?.displayName || interaction.user.username}` })
       .setTimestamp();
 
     const message = await interaction.channel.send({ embeds: [embed] });
