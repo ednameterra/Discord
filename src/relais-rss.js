@@ -15,8 +15,16 @@ const parser = new Parser({
   },
 });
 
+
+// Une « image » qui n'en est pas une : émoji WordPress (s.w.org/images/core/emoji),
+// pixel de suivi, icône minuscule. À ignorer pour tomber sur la vraie og:image.
+function imageIndigne(url) {
+  if (!url) return true;
+  return /s\.w\.org\/images\/core\/emoji|\/emoji\/|1x1\.spacer|pixel[^\\/]*\.gif|\/spacer\.gif/i.test(url);
+}
+
 function extraireDuFlux(item) {
-  if (item.enclosure?.url && (item.enclosure.type || '').startsWith('image/')) {
+  if (item.enclosure?.url && (item.enclosure.type || '').startsWith('image/') && !imageIndigne(item.enclosure.url)) {
     return item.enclosure.url;
   }
   const medias = [].concat(item['media:content'] || []);
@@ -27,12 +35,13 @@ function extraireDuFlux(item) {
     return mediaImage.$.url;
   }
   const vignette = item['media:thumbnail']?.$?.url;
-  if (vignette) {
+  if (vignette && !imageIndigne(vignette)) {
     return vignette;
   }
   const html = item['content:encoded'] || item.content || '';
   const img = html.match(/<img[^>]+src=["']([^"']+)["']/i);
-  return img?.[1] ?? null;
+  const url = img?.[1] ?? null;
+  return imageIndigne(url) ? null : url;
 }
 
 async function extraireDeLaPage(urlArticle) {
