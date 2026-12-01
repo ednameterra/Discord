@@ -45,15 +45,25 @@ async function extraireDeLaPage(urlArticle) {
         'Accept-Language': 'fr-FR,fr;q=0.9',
       },
     });
-    if (!reponse.ok) return null;
+    if (!reponse.ok) {
+      console.error(`og:image : ${urlArticle} → HTTP ${reponse.status}`);
+      return null;
+    }
     const html = await reponse.text();
     const og = html.match(
       /<meta[^>]+(?:property|name)=["']og:image["'][^>]+content=["']([^"']+)["']/i,
     ) || html.match(
       /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:image["']/i,
+    ) || html.match(
+      /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i,
     );
-    return og?.[1] ?? null;
-  } catch {
+    if (!og) {
+      console.error(`og:image : aucune balise image trouvée sur ${urlArticle}`);
+      return null;
+    }
+    return og[1];
+  } catch (error) {
+    console.error(`og:image : échec fetch ${urlArticle} →`, error.message);
     return null;
   }
 }
