@@ -7,6 +7,17 @@ const FLUX_PAR_DEFAUT = [
   'https://www.youtube.com/feeds/videos.xml?channel_id=UCKHKSD-yanY2ZwwU_4Tgf0w', // La France insoumise
   'https://www.youtube.com/feeds/videos.xml?channel_id=UCk-_PEY3iC6DIGJKuoEe9bw', // Jean-Luc Mélenchon
   'https://www.youtube.com/feeds/videos.xml?channel_id=UCHTEGIA9QrWAOw6cCeHX0FQ', // FI — Assemblée nationale
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UCpU9riAixpc1Xn9Q4i7AkOw', // Clémence Guetté
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UCr7r7gh9N45WVwYAmHQ3m3w', // Manuel Bompard
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UCcru_TwWwshPbjIWvp6B7dg', // Louis Boyard
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UClvV_Ga3QUnyE8O1kPKhrnQ', // Nadège Abomangoli
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UCrB8SdESKVNt-jWJhdz1l0g', // Sylvain Carrière
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UCB6vbZrh1S6EC1PAokq3xRA', // François Piquemal
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UCeVAGmpsgoy521FecTcC34g', // Paul Vannier
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UC33gQfThN0fxgwfwFlNn6XQ', // Rima Hassan
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UC-e0hilusTvqgqfCgLyGBnQ', // Leïla Chaibi
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UCj2V2Z3tK322C9Mrp8jegmA', // Emma Fourreau
+  'https://www.youtube.com/feeds/videos.xml?channel_id=UCTvFnak43HO59JMpxtKy3vg', // Ségolène Amiot
 ];
 
 function installerRelaisYoutube(client) {
