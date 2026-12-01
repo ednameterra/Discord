@@ -24,7 +24,7 @@ function installerObservateurLogs(client) {
     envoyer(member.guild, new EmbedBuilder()
       .setColor(0x57f287)
       .setTitle('📥 Arrivée')
-      .setDescription(`${member.user.tag} (<@${member.id}>) a rejoint le serveur.`)
+      .setDescription(`${member.displayName} (<@${member.id}>) a rejoint le serveur.`)
       .setFooter({ text: `ID : ${member.id}` })
       .setTimestamp());
   });
@@ -33,7 +33,7 @@ function installerObservateurLogs(client) {
     envoyer(member.guild, new EmbedBuilder()
       .setColor(0xed4245)
       .setTitle('📤 Départ')
-      .setDescription(`${member.user.tag} a quitté ou a été exclu·e du serveur.`)
+      .setDescription(`${member.displayName} a quitté ou a été exclu·e du serveur.`)
       .setFooter({ text: `ID : ${member.id}` })
       .setTimestamp());
   });

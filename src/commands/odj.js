@@ -135,7 +135,7 @@ module.exports = {
         ...points.map((p, idx) => ({ name: `${idx + 1}.`, value: p, inline: false })),
         { name: '\u200b', value: '💬 Ajoutez vos points ou documents en réponse à ce message.\n📝 Le compte rendu ira dans #comptes-rendus.', inline: false },
       )
-      .setFooter({ text: `ODJ publié par ${interaction.user.username}` })
+      .setFooter({ text: `ODJ publié par ${interaction.member?.displayName || interaction.user.username}` })
       .setTimestamp();
 
     await salon.send({ embeds: [embed] });
