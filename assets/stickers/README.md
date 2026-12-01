@@ -1,15 +1,15 @@
 # Autocollants du labo 🍓
 
-Les 5 autocollants du serveur — à uploader dans **Paramètres du serveur → Autocollants** (5 emplacements gratuits).
+Les 5 autocollants du serveur — **détourés avec contour blanc**, à uploader dans **Paramètres du serveur → Autocollants** (5 emplacements gratuits).
 
 | Fichier | Nom d'upload suggéré | Contenu | Source |
 |---|---|---|---|
-| `sticker-lait-fraise.png` | `laitfraise` | JLM et son verre de lait fraise 🍓 | Miniature HD de la vidéo TikTok culte (2021) |
-| `sticker-jlm-hilare.png` | `hilare` | JLM mort de rire, cravate rouge | Photo du labo |
-| `sticker-deputee-pointe.png` | `note` | Députée FI-AN l'index levé (« c'est noté ») | Miniature chaîne YouTube FI-AN |
-| `sticker-pupitre-rouge.png` | `pupitre` | Députée FI en rouge au pupitre, expression engagée | Miniature chaîne YouTube FI-AN |
-| `sticker-campagne.png` | `campagne` | Visuel officiel de campagne melenchon2027 | og:image du site |
+| `sticker-laitfraise.png` | `laitfraise` | 🍓 JLM sirote sa brique de lait fraise à la paille | Risibank #343425 (TinNova) |
+| `sticker-super.png` | `super` | 🦸 Super Melenchon (costume ouvert, cœur sur le torse) | Risibank #6288 |
+| `sticker-moi-etonne.png` | `etonne` | 😲 JLM « moi étonné » | Risibank #226336 |
+| `sticker-discours.png` | `discours` | 🎤 JLM en pleine envolée oratoire | Risibank #9739 |
+| `sticker-risitas.png` | `risitas` | 😄 JLM version risitas | Risibank #179338 |
 
-- Format : 320×320 px, PNG (spécifications Discord : min 320×320, ≤ 512 Ko)
+- Format : 320×320 px, PNG transparent, contour blanc (spécifications Discord : min 320×320, ≤ 512 Ko)
 - Tag d'appartenance suggéré à l'upload : `LFI`
-- Pour en refaire : cadrage carré centré sur le visage/geste depuis une miniature YouTube HD (`https://i.ytimg.com/vi/<ID>/maxresdefault.jpg`) ou un og:image de site
+- Fabriqués depuis les stickers Risibank (détourés d'origine ou fond blanc supprimé) + contour blanc généré par dilatation de l'alpha (MaxFilter) — pipeline reproductible dans l'historique de session
