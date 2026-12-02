@@ -10,6 +10,51 @@ const { creerMemoire } = require('./memoire');
 // dans une fenêtre de 30 jours.
 const FENETRE_TITRES = 30 * 24 * 3600 * 1000;
 
+// Directs programmés : l'heure de début prévue est lisible dans le HTML de la
+// page watch (champ scheduledStartTime) — pas besoin d'API YouTube Data.
+const FICHIER_DIRECTS = path.join('data', 'youtube-directs-prevus.json');
+const HEADERS_NAV = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
+  'Accept-Language': 'fr-FR,fr;q=0.9',
+};
+
+async function etatWatch(url) {
+  try {
+    const reponse = await fetch(url, { headers: HEADERS_NAV });
+    if (!reponse.ok) return null;
+    const html = await reponse.text();
+    if (html.includes('liveStreamability')) return { enCours: true };
+    // "scheduledStartTime":"..." ou sa forme échappée \"scheduledStartTime\":\"...\"
+    const m = html.match(/scheduledStartTime\\?"\s*:\s*\\?"(\d{4}-\d{2}-\d{2}T[\d:.+Z-]+)/);
+    if (m) {
+      const ts = Date.parse(m[1]);
+      if (!Number.isNaN(ts)) return { programme: ts };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function chargerDirectsPrevus() {
+  try {
+    const etat = JSON.parse(fs.readFileSync(FICHIER_DIRECTS, 'utf8'));
+    return etat && typeof etat === 'object' ? etat : {};
+  } catch {
+    return {};
+  }
+}
+
+function sauverDirectsPrevus(etat) {
+  try {
+    fs.mkdirSync('data', { recursive: true });
+    fs.writeFileSync(FICHIER_DIRECTS, JSON.stringify(etat, null, 2));
+  } catch (error) {
+    console.error('Sauvegarde de youtube-directs-prevus.json échouée :', error.message);
+  }
+}
+
 function normaliserTitre(texte) {
   return (texte || '')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -74,10 +119,33 @@ function installerRelaisYoutube(client) {
   const amorceVide = vus.etaitVide();
   const titres = chargerTitres();
   let titresModifies = false;
+  const prevus = chargerDirectsPrevus();
+  let directsModifies = false;
   let dernierCycleVideos = 0;
 
   async function verifierFlux() {
     const guilds = [...client.guilds.cache.values()];
+
+    // Directs programmés arrivés à l'heure : @here 🔴, une seule fois
+    const maintenant = Math.floor(Date.now() / 1000);
+    for (const [id, info] of Object.entries(prevus)) {
+      if (maintenant >= info.ts) {
+        for (const guild of guilds) {
+          const salonDirect = guild.channels.cache.get(salonDirectsId);
+          if (salonDirect?.isTextBased()) {
+            await salonDirect.send({
+              content: `@here \ud83d\udd34 EN DIRECT — ${info.canal}\n${info.url}`,
+            }).catch(() => {});
+          }
+        }
+        delete prevus[id];
+        directsModifies = true;
+      } else if (maintenant - info.ts > 7 * 24 * 3600) {
+        // raté (bot arrêté plus d'une semaine) : on oublie sans rien publier
+        delete prevus[id];
+        directsModifies = true;
+      }
+    }
     // Les DIRECTS sont vérifiés à chaque cycle (1 min) ; les vidéos et shorts
     // ne sont publiés qu'au cycle horaire — moins de bruit, dédup inchangée.
     const publierVideos = Date.now() - dernierCycleVideos >= 60 * 60 * 1000;
@@ -102,27 +170,12 @@ function installerRelaisYoutube(client) {
         for (const item of items.reverse()) {
           const guid = item.guid || item.link;
           const lien = item.link || '';
-          const estDirect = /\/live\//.test(lien);
+          let estDirect = /\/live\//.test(lien);
           // Hors cycle horaire, on ne marque PAS les vidéos vues : elles seront
           // publiées au prochain cycle horaire au lieu d'être avalées sans publication.
           if (!guid || !(estDirect || publierVideos)) continue;
           if (!vus.noter(guid)) continue;
           if (amorceVide) continue; // mémoire repartie de zéro : on marque vu sans republier
-
-          // Dédup croisée par titre : même chaîne, même titre, moins de 30 jours → doublon
-          const canal = feed.title || url;
-          // Pour les directs, la clé ignore la chaîne : un meeting diffusé
-          // simultanément sur deux chaînes (LFI + JLM p. ex.) a le même titre,
-          // et seul le premier flux vu publie l'annonce.
-          const cleTitre = `${estDirect ? 'direct' : canal}|${normaliserTitre(item.title)}`;
-          if (cleTitre.endsWith('|')) continue; // pas de titre exploitable : on ne bloque pas la publication
-          const dejaVu = titres[cleTitre];
-          titres[cleTitre] = Date.now();
-          titresModifies = true;
-          if (dejaVu && Date.now() - dejaVu < FENETRE_TITRES) {
-            console.log(`Relais YouTube : doublon de contenu ignoré (« ${item.title} » — même titre déjà relayé pour cette chaîne).`);
-            continue;
-          }
 
           // Identification de la vidéo et de son type
           const videoId = lien.match(/[?&]v=([\w-]{11})/)?.[1]
@@ -132,9 +185,57 @@ function installerRelaisYoutube(client) {
           const lienLecture = videoId ? `https://www.youtube.com/watch?v=${videoId}` : lien;
           const estShort = /\/shorts\//.test(lien);
 
+          // Nouveau contenu non short, lien non « /live/ » : la page watch dit
+          // s'il s'agit d'un direct en cours ou programmé.
+          let programme = null;
+          if (!estShort && !estDirect) {
+            const etat = await etatWatch(lienLecture);
+            if (etat?.enCours) estDirect = true;
+            else if (etat?.programme) {
+              estDirect = true;
+              programme = etat.programme;
+            }
+          }
+
+          // Dédup croisée par titre : même chaîne, même titre, moins de 30 jours → doublon.
+          // Pour les directs (en cours ou programmés), la clé ignore la chaîne :
+          // un meeting diffusé sur deux chaînes (LFI + JLM p. ex.) est annoncé une fois.
+          const canal = feed.title || url;
+          const cleTitre = `${estDirect ? 'direct' : canal}|${normaliserTitre(item.title)}`;
+          if (cleTitre.endsWith('|')) continue; // pas de titre exploitable : on ne bloque pas la publication
+          const dejaVu = titres[cleTitre];
+          titres[cleTitre] = Date.now();
+          titresModifies = true;
+          if (dejaVu && Date.now() - dejaVu < FENETRE_TITRES) {
+            console.log(`Relais YouTube : doublon de contenu ignoré (« ${item.title} »).`);
+            continue;
+          }
+
+          // Direct programmé : mémorisé pour déclencher le @here à l'heure de début
+          if (programme && videoId) {
+            prevus[videoId] = {
+              ts: Math.floor(programme / 1000),
+              canal: feed.title || 'YouTube',
+              url: lienLecture,
+            };
+            directsModifies = true;
+          }
+
           for (const guild of guilds) {
             const salon = guild.channels.cache.get(salonId);
             if (!salon?.isTextBased()) continue;
+
+            // DIRECT PROGRAMMÉ : annonce à l'avance dans le salon des directs,
+            // le @here 🔴 partira tout seul à l'heure de début.
+            if (programme) {
+              const salonDirect = guild.channels.cache.get(salonDirectsId);
+              if (salonDirect?.isTextBased()) {
+                await salonDirect.send({
+                  content: `📣 Direct programmé — ${item.title}\n${feed.title || 'YouTube'} · <t:${Math.floor(programme / 1000)}:F>\n${lienLecture}`,
+                }).catch(() => {});
+              }
+              continue;
+            }
 
             // SHORT : pas de fiche (titre = date, description = bio de chaîne) —
             // juste le lien canonique, qui affiche le lecteur intégré jouable.
@@ -175,6 +276,10 @@ function installerRelaisYoutube(client) {
       }
       sauverTitres(titres);
       titresModifies = false;
+    }
+    if (directsModifies) {
+      sauverDirectsPrevus(prevus);
+      directsModifies = false;
     }
   }
 
