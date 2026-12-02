@@ -68,6 +68,8 @@ function installerRelaisYoutube(client) {
     return () => {};
   }
 
+  // Salon dédié aux directs ; sans DIRECTS_CHANNEL_ID on reste sur le salon YouTube.
+  const salonDirectsId = process.env.DIRECTS_CHANNEL_ID || salonId;
   const vus = creerMemoire('youtube-vus.json');
   const amorceVide = vus.etaitVide();
   const titres = chargerTitres();
@@ -117,6 +119,7 @@ function installerRelaisYoutube(client) {
           // URL canonique « watch » : seule forme qui déclenche le lecteur intégré Discord
           const lienLecture = videoId ? `https://www.youtube.com/watch?v=${videoId}` : lien;
           const estShort = /\/shorts\//.test(lien);
+          const estDirect = /\/live\//.test(lien);
 
           for (const guild of guilds) {
             const salon = guild.channels.cache.get(salonId);
@@ -124,6 +127,16 @@ function installerRelaisYoutube(client) {
 
             // SHORT : pas de fiche (titre = date, description = bio de chaîne) —
             // juste le lien canonique, qui affiche le lecteur intégré jouable.
+            if (estDirect) {
+              const salonDirect = guild.channels.cache.get(salonDirectsId);
+              if (salonDirect?.isTextBased()) {
+                await salonDirect.send({
+                  content: `@here 🔴 EN DIRECT — ${feed.title || 'YouTube'}\n${lienLecture}`,
+                }).catch(() => {});
+              }
+              continue;
+            }
+
             if (estShort) {
               await salon.send({
                 content: `🎬 Nouveau short — ${feed.title || 'YouTube'}\n${lienLecture}`,
@@ -154,9 +167,11 @@ function installerRelaisYoutube(client) {
     }
   }
 
-  const timer = setInterval(verifierFlux, 60 * 60 * 1000);
+  // 10 min : les directs YouTube apparaissent dans le flux RSS dès leur lancement,
+  // une vérification fréquente les annonce quasi en temps réel.
+  const timer = setInterval(verifierFlux, 10 * 60 * 1000);
   verifierFlux();
-  console.log(`Relais YouTube actif (${feeds.length} chaîne(s), toutes les heures, vers le salon ${salonId}).`);
+  console.log(`Relais YouTube actif (${feeds.length} chaîne(s), toutes les 10 min, vers le salon ${salonId}${salonDirectsId !== salonId ? `, directs vers le salon ${salonDirectsId}` : ''}).`);
   return () => clearInterval(timer);
 }
 
