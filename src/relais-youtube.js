@@ -1,4 +1,5 @@
 const fs = require('node:fs');
+const https = require('node:https');
 const path = require('node:path');
 const { EmbedBuilder } = require('discord.js');
 const { extraireDuFlux } = require('./relais-rss');
@@ -19,11 +20,35 @@ const HEADERS_NAV = {
   'Accept-Language': 'fr-FR,fr;q=0.9',
 };
 
+// Récupération du HTML d'une page watch : le fetch natif de Node échoue sur
+// YouTube (en-têtes de redirection géants — cookies de consentement — qui
+// débordent de la limite par défaut). On passe donc par node:https avec
+// maxHeaderSize élargi et suivi manuel de la redirection.
+function telechargerTexte(url, redirects = 0) {
+  return new Promise((resolve, reject) => {
+    const req = https.request(url, { headers: HEADERS_NAV, maxHeaderSize: 262144, timeout: 15000 }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirects < 3) {
+        res.resume();
+        return telechargerTexte(new URL(res.headers.location, url).toString(), redirects + 1)
+          .then(resolve, reject);
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error(`HTTP ${res.statusCode}`));
+      }
+      let data = '';
+      res.on('data', (chunk) => { data += chunk; });
+      res.on('end', () => resolve(data));
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', reject);
+    req.end();
+  });
+}
+
 async function etatWatch(url) {
   try {
-    const reponse = await fetch(url, { headers: HEADERS_NAV });
-    if (!reponse.ok) return null;
-    const html = await reponse.text();
+    const html = await telechargerTexte(url);
     if (html.includes('liveStreamability')) return { enCours: true };
     // "scheduledStartTime":"..." ou sa forme échappée \"scheduledStartTime\":\"...\"
     const m = html.match(/scheduledStartTime\\?"\s*:\s*\\?"(\d{4}-\d{2}-\d{2}T[\d:.+Z-]+)/);
