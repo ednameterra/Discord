@@ -50,11 +50,17 @@ async function etatWatch(url) {
   try {
     const html = await telechargerTexte(url);
     if (html.includes('liveStreamability')) return { enCours: true };
-    // "scheduledStartTime":"..." ou sa forme échappée \"scheduledStartTime\":\"...\"
-    const m = html.match(/scheduledStartTime\\?"\s*:\s*\\?"(\d{4}-\d{2}-\d{2}T[\d:.+Z-]+)/);
+    // Forme réelle observée en prod : scheduledStartTime":"1796481000"
+    // (timestamp Unix en secondes, guillemets parfois échappés). Fallback ISO au cas où.
+    const m = html.match(/scheduledStartTime\\?"\s*:\s*\\?"(\d{10})/);
     if (m) {
-      const ts = Date.parse(m[1]);
-      if (!Number.isNaN(ts)) return { programme: ts };
+      const ts = Number(m[1]) * 1000;
+      if (ts > Date.now()) return { programme: ts };
+    }
+    const iso = html.match(/scheduledStartTime\\?"\s*:\s*\\?"(\d{4}-\d{2}-\d{2}T[\d:.+Z-]+)/);
+    if (iso) {
+      const ts = Date.parse(iso[1]);
+      if (!Number.isNaN(ts) && ts > Date.now()) return { programme: ts };
     }
     return null;
   } catch {
