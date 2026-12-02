@@ -49,21 +49,32 @@ function telechargerTexte(url, redirects = 0) {
 async function etatWatch(url) {
   try {
     const html = await telechargerTexte(url);
-    if (html.includes('liveStreamability')) return { enCours: true };
-    // Forme réelle observée en prod : scheduledStartTime":"1796481000"
-    // (timestamp Unix en secondes, guillemets parfois échappés). Fallback ISO au cas où.
+    // Un direct PROGRAMMÉ contient aussi « liveStreamability » dans son HTML :
+    // on cherche d'abord l'heure de début prévue, et on ne dit « en cours »
+    // que si aucune programmation future n'est trouvée.
     const m = html.match(/scheduledStartTime\\?"\s*:\s*\\?"(\d{10})/);
     if (m) {
       const ts = Number(m[1]) * 1000;
-      if (ts > Date.now()) return { programme: ts };
+      if (ts > Date.now()) {
+        console.log(`Relais YouTube : direct programmé détecté (${url}, début ${new Date(ts).toISOString()}).`);
+        return { programme: ts };
+      }
     }
     const iso = html.match(/scheduledStartTime\\?"\s*:\s*\\?"(\d{4}-\d{2}-\d{2}T[\d:.+Z-]+)/);
     if (iso) {
       const ts = Date.parse(iso[1]);
-      if (!Number.isNaN(ts) && ts > Date.now()) return { programme: ts };
+      if (!Number.isNaN(ts) && ts > Date.now()) {
+        console.log(`Relais YouTube : direct programmé détecté — forme ISO (${url}).`);
+        return { programme: ts };
+      }
+    }
+    if (html.includes('liveStreamability')) {
+      console.log(`Relais YouTube : direct EN COURS détecté (${url}).`);
+      return { enCours: true };
     }
     return null;
-  } catch {
+  } catch (error) {
+    console.error(`Relais YouTube : scrape de la page watch échoué (${url}) :`, error.message);
     return null;
   }
 }
