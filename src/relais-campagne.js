@@ -125,6 +125,19 @@ function sauverMemo(liste) {
   fs.writeFileSync(FICHIER_MEMOIRE, JSON.stringify(liste, null, 2));
 }
 
+function chargerRappels() {
+  try {
+    return JSON.parse(fs.readFileSync(FICHIER_RAPPELS, 'utf8')) || {};
+  } catch {
+    return {};
+  }
+}
+
+function sauverRappels(etat) {
+  fs.mkdirSync(path.dirname(FICHIER_RAPPELS), { recursive: true });
+  fs.writeFileSync(FICHIER_RAPPELS, JSON.stringify(etat, null, 2));
+}
+
 function installerRelaisCampagne(client) {
   const salonId = process.env.MEETINGS_CHANNEL_ID;
   const villes = (process.env.CAMPAGNE_VILLES || 'Montpellier,Toulouse,Narbonne,Beziers,Perpignan,Carcassonne,Nimes,Sete')
