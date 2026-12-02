@@ -10,6 +10,7 @@ const { LIBELLES, libelleCompteur } = require('./rsvp');
 
 const AGENDA_URL = 'https://melenchon2027.fr/agenda-de-campagne/';
 const FICHIER_MEMOIRE = path.join('data', 'campagne-vus.json');
+const FICHIER_RAPPELS = path.join('data', 'campagne-rappels.json');
 
 const HEADERS = {
   'User-Agent':
@@ -152,13 +153,11 @@ function installerRelaisCampagne(client) {
 
     const evenements = extraireEvenements(html);
     const memoire = chargerMemo();
+    const rappels = chargerRappels();
     let changements = false;
+    let changementsRappels = false;
 
     for (const evt of evenements) {
-      if (memoire.includes(evt.url)) continue;
-      memoire.push(evt.url);
-      changements = true;
-
       const ts = versTimestamp(evt.date, evt.heure);
       if (!ts || ts < Math.floor(Date.now() / 1000)) continue; // ignoré : passé ou date illisible
 
@@ -166,6 +165,52 @@ function installerRelaisCampagne(client) {
       if (!estRegional) continue;
 
       const id = `camp-${Buffer.from(evt.url).toString('base64url').slice(0, 20)}`;
+
+      // ── RAPPELS J-7 et J-1 (sur tous les événements à venir, publiés ou anciens) ──
+      const dans = ts - Math.floor(Date.now() / 1000); // secondes restantes
+      if (!rappels[id]) rappels[id] = {};
+      if (dans > 0 && dans <= 7 * 24 * 3600 && !rappels[id].j7) {
+        rappels[id].j7 = true;
+        changementsRappels = true;
+        await salon.send({
+          embeds: [new EmbedBuilder()
+            .setColor(0xfaa61a)
+            .setTitle(`🚗 Dans une semaine : ${evt.titre}`)
+            .setURL(evt.url)
+            .setDescription(
+              `<t:${ts}:F> — ${evt.adresse.slice(0, 150)}
+
+` +
+              'Un meeting, ça se prépare : **organisez les covoiturages maintenant** dans #covoiturage 🚗',
+            )
+            .setFooter({ text: 'Rappel J-7 — relais automatique' })
+            .setTimestamp()],
+        }).catch(() => {});
+      }
+      if (dans > 0 && dans <= 24 * 3600 && !rappels[id].j1) {
+        rappels[id].j1 = true;
+        changementsRappels = true;
+        await salon.send({
+          content: '@here',
+          embeds: [new EmbedBuilder()
+            .setColor(0xfaa61a)
+            .setTitle(`⏰ C'est demain : ${evt.titre}`)
+            .setURL(evt.url)
+            .setDescription(
+              `<t:${ts}:F> — ${evt.adresse.slice(0, 150)}
+
+` +
+              'Dernière minute pour rejoindre un covoiturage (#covoiturage) ou confirmer sa venue !',
+            )
+            .setFooter({ text: 'Rappel J-1 — relais automatique' })
+            .setTimestamp()],
+        }).catch(() => {});
+      }
+
+      // ── Publication des NOUVEAUX événements seulement ──
+      if (memoire.includes(evt.url)) continue;
+      memoire.push(evt.url);
+      changements = true;
       const embed = new EmbedBuilder()
         .setColor(0xe02b2b)
         .setTitle(`🎪 ${evt.titre}`)
@@ -194,11 +239,12 @@ function installerRelaisCampagne(client) {
     }
 
     if (changements) sauverMemo(memoire);
+    if (changementsRappels) sauverRappels(rappels);
   }
 
   const timer = setInterval(verifier, 60 * 60 * 1000);
   verifier();
-  console.log(`Relais campagne actif (agenda 2027 filtré : ${villes.length} villes, vers #${salonId}).`);
+  console.log(`Relais campagne actif (agenda 2027 filtré : ${villes.length} villes, vers #${salonId}, rappels bimensuels et J-1).`);
   return () => clearInterval(timer);
 }
 
