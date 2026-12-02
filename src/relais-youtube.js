@@ -68,13 +68,20 @@ function installerRelaisYoutube(client) {
     return () => {};
   }
 
+  // Salon dédié aux directs ; sans DIRECTS_CHANNEL_ID on reste sur le salon YouTube.
+  const salonDirectsId = process.env.DIRECTS_CHANNEL_ID || salonId;
   const vus = creerMemoire('youtube-vus.json');
   const amorceVide = vus.etaitVide();
   const titres = chargerTitres();
   let titresModifies = false;
+  let dernierCycleVideos = 0;
 
   async function verifierFlux() {
     const guilds = [...client.guilds.cache.values()];
+    // Les DIRECTS sont vérifiés à chaque cycle (1 min) ; les vidéos et shorts
+    // ne sont publiés qu'au cycle horaire — moins de bruit, dédup inchangée.
+    const publierVideos = Date.now() - dernierCycleVideos >= 60 * 60 * 1000;
+    dernierCycleVideos = Date.now();
     for (const url of feeds) {
       try {
         const reponse = await fetch(url, {
@@ -94,7 +101,12 @@ function installerRelaisYoutube(client) {
         const items = (feed.items || []).slice(0, 15);
         for (const item of items.reverse()) {
           const guid = item.guid || item.link;
-          if (!guid || !vus.noter(guid)) continue;
+          const lien = item.link || '';
+          const estDirect = /\/live\//.test(lien);
+          // Hors cycle horaire, on ne marque PAS les vidéos vues : elles seront
+          // publiées au prochain cycle horaire au lieu d'être avalées sans publication.
+          if (!guid || !(estDirect || publierVideos)) continue;
+          if (!vus.noter(guid)) continue;
           if (amorceVide) continue; // mémoire repartie de zéro : on marque vu sans republier
 
           // Dédup croisée par titre : même chaîne, même titre, moins de 30 jours → doublon
@@ -110,7 +122,6 @@ function installerRelaisYoutube(client) {
           }
 
           // Identification de la vidéo et de son type
-          const lien = item.link || '';
           const videoId = lien.match(/[?&]v=([\w-]{11})/)?.[1]
             || lien.match(/youtube\.com\/shorts\/([\w-]{11})/)?.[1]
             || (item.guid || '').replace('yt:video:', '');
@@ -124,6 +135,16 @@ function installerRelaisYoutube(client) {
 
             // SHORT : pas de fiche (titre = date, description = bio de chaîne) —
             // juste le lien canonique, qui affiche le lecteur intégré jouable.
+            if (estDirect) {
+              const salonDirect = guild.channels.cache.get(salonDirectsId);
+              if (salonDirect?.isTextBased()) {
+                await salonDirect.send({
+                  content: `@here 🔴 EN DIRECT — ${feed.title || 'YouTube'}\n${lienLecture}`,
+                }).catch(() => {});
+              }
+              continue;
+            }
+
             if (estShort) {
               await salon.send({
                 content: `🎬 Nouveau short — ${feed.title || 'YouTube'}\n${lienLecture}`,
@@ -154,9 +175,11 @@ function installerRelaisYoutube(client) {
     }
   }
 
-  const timer = setInterval(verifierFlux, 60 * 60 * 1000);
+  // 1 min : les directs YouTube apparaissent dans le flux RSS dès leur lancement,
+  // une vérification chaque minute les annonce en quasi temps réel.
+  const timer = setInterval(verifierFlux, 60 * 1000);
   verifierFlux();
-  console.log(`Relais YouTube actif (${feeds.length} chaîne(s), toutes les heures, vers le salon ${salonId}).`);
+  console.log(`Relais YouTube actif (${feeds.length} chaîne(s), directs vérifiés chaque minute, vidéos/shorts chaque heure, vers le salon ${salonId}${salonDirectsId !== salonId ? `, directs vers le salon ${salonDirectsId}` : ''}).`);
   return () => clearInterval(timer);
 }
 
