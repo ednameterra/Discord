@@ -111,7 +111,10 @@ function installerRelaisYoutube(client) {
 
           // Dédup croisée par titre : même chaîne, même titre, moins de 30 jours → doublon
           const canal = feed.title || url;
-          const cleTitre = `${canal}|${normaliserTitre(item.title)}`;
+          // Pour les directs, la clé ignore la chaîne : un meeting diffusé
+          // simultanément sur deux chaînes (LFI + JLM p. ex.) a le même titre,
+          // et seul le premier flux vu publie l'annonce.
+          const cleTitre = `${estDirect ? 'direct' : canal}|${normaliserTitre(item.title)}`;
           if (cleTitre.endsWith('|')) continue; // pas de titre exploitable : on ne bloque pas la publication
           const dejaVu = titres[cleTitre];
           titres[cleTitre] = Date.now();
