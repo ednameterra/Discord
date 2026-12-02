@@ -1,6 +1,41 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const { EmbedBuilder } = require('discord.js');
 const { extraireDuFlux } = require('./relais-rss');
 const { creerMemoire } = require('./memoire');
+
+// Dédup croisée short/vidéo : certaines chaînes publient le même contenu
+// deux fois (une fois en short, une fois en vidéo classique) — deux IDs YouTube
+// distincts, indétectables par le guid. On rapproche donc par titre, par chaîne,
+// dans une fenêtre de 30 jours.
+const FENETRE_TITRES = 30 * 24 * 3600 * 1000;
+
+function normaliserTitre(texte) {
+  return (texte || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function chargerTitres() {
+  try {
+    const etat = JSON.parse(fs.readFileSync(path.join('data', 'youtube-titres.json'), 'utf8'));
+    return etat && typeof etat === 'object' ? etat : {};
+  } catch {
+    return {};
+  }
+}
+
+function sauverTitres(etat) {
+  try {
+    fs.mkdirSync('data', { recursive: true });
+    fs.writeFileSync(path.join('data', 'youtube-titres.json'), JSON.stringify(etat, null, 2));
+  } catch (error) {
+    console.error('Sauvegarde de youtube-titres.json échouée :', error.message);
+  }
+}
 
 // Flux RSS natifs des chaînes YouTube officielles.
 const FLUX_PAR_DEFAUT = [
@@ -35,6 +70,8 @@ function installerRelaisYoutube(client) {
 
   const vus = creerMemoire('youtube-vus.json');
   const amorceVide = vus.etaitVide();
+  const titres = chargerTitres();
+  let titresModifies = false;
 
   async function verifierFlux() {
     const guilds = [...client.guilds.cache.values()];
@@ -59,6 +96,18 @@ function installerRelaisYoutube(client) {
           const guid = item.guid || item.link;
           if (!guid || !vus.noter(guid)) continue;
           if (amorceVide) continue; // mémoire repartie de zéro : on marque vu sans republier
+
+          // Dédup croisée par titre : même chaîne, même titre, moins de 30 jours → doublon
+          const canal = feed.title || url;
+          const cleTitre = `${canal}|${normaliserTitre(item.title)}`;
+          if (cleTitre.endsWith('|')) continue; // pas de titre exploitable : on ne bloque pas la publication
+          const dejaVu = titres[cleTitre];
+          titres[cleTitre] = Date.now();
+          titresModifies = true;
+          if (dejaVu && Date.now() - dejaVu < FENETRE_TITRES) {
+            console.log(`Relais YouTube : doublon de contenu ignoré (« ${item.title} » — même titre déjà relayé pour cette chaîne).`);
+            continue;
+          }
 
           // Identification de la vidéo et de son type
           const lien = item.link || '';
@@ -93,6 +142,15 @@ function installerRelaisYoutube(client) {
       } catch (error) {
         console.error(`Flux YouTube ${url} échoué :`, error.message);
       }
+    }
+    if (titresModifies) {
+      // Purge des clés de plus de 30 jours avant sauvegarde
+      const limite = Date.now() - FENETRE_TITRES;
+      for (const [cle, ts] of Object.entries(titres)) {
+        if (ts < limite) delete titres[cle];
+      }
+      sauverTitres(titres);
+      titresModifies = false;
     }
   }
 
