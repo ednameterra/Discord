@@ -154,6 +154,10 @@ module.exports = {
         .setCustomId(`rsvp;${evenement.id};non`)
         .setLabel(LIBELLES.non)
         .setStyle(ButtonStyle.Danger),
+      new ButtonBuilder()
+        .setLabel('S\u2019inscrire sur Action Populaire')
+        .setURL(`https://actionpopulaire.fr/evenements/${evenement.id}/`)
+        .setStyle(ButtonStyle.Link),
     );
 
     await salon.send({ embeds: [embed], components: [boutons] });
