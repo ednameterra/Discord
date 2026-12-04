@@ -23,6 +23,8 @@ const { installerRelaisYoutube } = require('./relais-youtube');
 const { installerRelaisAp } = require('./relais-ap');
 const { installerRappelsAp } = require('./rappels-ap');
 const { gererBouton } = require('./rsvp');
+
+const { demarrerServeurCallback, gererBoutonLier, gererBoutonDelier } = require('./oauth-ap');
 const { installerBrief } = require('./brief');
 const { installerRelaisCampagne } = require('./relais-campagne');
 
@@ -55,6 +57,7 @@ client.once(Events.ClientReady, (c) => {
   installerRappelsAp(client);
   installerBrief(client);
   installerRelaisCampagne(client);
+  demarrerServeurCallback();
   battementDeCoeur(client);
 });
 
@@ -71,6 +74,24 @@ client.on(Events.GuildMemberAdd, async (member) => {
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
+  if (interaction.isButton() && interaction.customId === 'lier-ap') {
+    try {
+      await gererBoutonLier(interaction);
+    } catch (error) {
+      console.error('Liaison AP échouée :', error);
+    }
+    return;
+  }
+
+  if (interaction.isButton() && interaction.customId === 'delier-ap') {
+    try {
+      await gererBoutonDelier(interaction);
+    } catch (error) {
+      console.error('Déliaison AP échouée :', error);
+    }
+    return;
+  }
+
   if (interaction.isButton() && interaction.customId.startsWith('rsvp;')) {
     try {
       await gererBouton(interaction);

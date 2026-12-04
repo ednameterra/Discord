@@ -1,6 +1,6 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const GROUPES = require('./groupes-ap');
-const { LIBELLES, libelleCompteur } = require('./rsvp');
+const { LIBELLES, libelleCompteur, rangeeBoutonLier } = require('./rsvp');
 const { creerMemoire } = require('./memoire');
 
 const HEADERS = {
@@ -99,7 +99,7 @@ function installerRelaisAp(client) {
           .setURL(`https://actionpopulaire.fr/evenements/${evenement.id}/`)
           .setStyle(ButtonStyle.Link),
       );
-      const message = await salon.send({ embeds: [embed], components: [boutons] }).catch(() => null);
+      const message = await salon.send({ embeds: [embed], components: [boutons, rangeeBoutonLier()] }).catch(() => null);
       return message;
     }
     return null;

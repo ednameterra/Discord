@@ -1,5 +1,5 @@
 const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
-const { LIBELLES, libelleCompteur } = require('../rsvp');
+const { LIBELLES, libelleCompteur, rangeeBoutonLier } = require('../rsvp');
 
 const HEADERS = {
   'User-Agent':
@@ -160,7 +160,7 @@ module.exports = {
         .setStyle(ButtonStyle.Link),
     );
 
-    await salon.send({ embeds: [embed], components: [boutons] });
+    await salon.send({ embeds: [embed], components: [boutons, rangeeBoutonLier()] });
     await interaction.editReply(`✅ Fiche créée dans <#${salon.id}>.`);
   },
 };
