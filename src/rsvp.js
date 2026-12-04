@@ -2,6 +2,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { EmbedBuilder, MessageFlags } = require('discord.js');
 
+const { rangeeBoutonLier, actif: apActif, compteLie, appelerRsvp } = require('./oauth-ap');
+
 const FICHIER = path.join('data', 'rsvp.json');
 const REPONSES = ['oui', 'peutetre', 'non'];
 const LIBELLES = { oui: 'Je viens ✅', peutetre: 'Peut-être 🤔', non: 'Je ne viens pas ❌' };
@@ -60,6 +62,25 @@ async function gererBouton(interaction) {
   fiche[reponse].push(interaction.user.id);
   sauvegarder(donnees);
 
+  // Sync vers Action Populaire si le compte est lié (scope edit_rsvp)
+  let noteAp = '';
+  try {
+    if (apActif()) {
+      if (compteLie(interaction.user.id)) {
+        if (reponse === 'oui' || reponse === 'non') {
+          const res = await appelerRsvp(interaction.user.id, evenementId, reponse);
+          noteAp = res.ok
+            ? ' — aussi enregistré sur Action Populaire ✅'
+            : ` — ⚠️ pas synchronisé sur AP (HTTP ${res.statut})`;
+        }
+      } else {
+        noteAp = ' — compte AP non lié (bouton « 🔗 Lier mon compte AP » sous la fiche)';
+      }
+    }
+  } catch (error) {
+    console.error('Sync AP du RSVP échouée :', error.message);
+  }
+
   const embed = EmbedBuilder.from(interaction.message.embeds[0]);
   const reponses = libelleReponses(fiche, interaction.guild);
   const champ = (embed.data.fields || []).findIndex((f) => f.name === 'Inscrit·es');
@@ -71,10 +92,10 @@ async function gererBouton(interaction) {
 
   await interaction.update({ embeds: [embed] });
   await interaction.followUp({
-    content: `C'est noté ! Ton choix : ${LIBELLES[reponse]}`,
+    content: `C'est noté ! Ton choix : ${LIBELLES[reponse]}${noteAp}`,
     flags: MessageFlags.Ephemeral,
   }).catch(() => {});
   console.log(`RSVP ${evenementId.slice(0, 8)}… : ${interaction.user.tag} → ${LIBELLES[reponse]}`);
 }
 
-module.exports = { gererBouton, LIBELLES, libelleCompteur, libelleReponses };
+module.exports = { gererBouton, LIBELLES, libelleCompteur, libelleReponses, rangeeBoutonLier };

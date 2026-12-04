@@ -17,6 +17,8 @@ Chaque bloc ci-dessous est un message prêt à coller dans le salon, puis à ép
   options : titre, date (JJ/MM/AAAA HH:MM), lieu, ville, venir (comment s'y rendre), lien, details, image
 /fiche-ap lien — crée une fiche événement dans #agenda depuis un lien Action Populaire
   (événements membres, hors-groupes… ; option salon pour une autre destination)
+/compte-ap — voir/gérer le lien entre son compte Discord et Action Populaire
+  (bouton « 🔗 Lier mon compte AP » aussi présent sous chaque fiche AP)
 /odj — publie un ordre du jour (titre, date tolérante « demain 20h », 1 à 5 points) ; défaut #reunions
 /combien — chiffres du labo : membres, validé·es, inscriptions en cours
 /membres — liste des membres : pseudo affiché, nom de compte, arrivée, rôles (fichier texte joint, pseudos en direct et non depuis le cache)
@@ -91,4 +93,19 @@ Pour un déploiement : contacter ed, qui suivra cette procédure :—
    3. tracer l'incident dans #logs
 
 À compléter : numéros/pseudos des modérateurices et leurs disponibilités.
+```
+
+---
+
+## Message 6 — Liaison Action Populaire (OAuth2) (à épingler une fois activée)
+
+```
+🔗 LIER DISCORD À ACTION POPULAIRE
+• Sur une fiche événement AP : bouton « 🔗 Lier mon compte AP » (ou /compte-ap) → clic → connexion sur AP → autorisation de « LFI Lab ».
+• Ensuite, « Je viens ✅ » / « Je ne viens pas ❌ » sont aussi enregistrés sur Action Populaire, au nom du membre.
+• Chaque membre peut révoquer à tout moment (réglages AP, ou bouton « 🔓 Délier » de /compte-ap).
+• Aucun mot de passe AP n'est jamais stocké : jetons OAuth uniquement, dans data/ap-comptes.json (gitignoré, chmod 600).
+• Config serveur (.env, jamais commité) : AP_CLIENT_ID, AP_CLIENT_SECRET, AP_REDIRECT_URI, AP_OAUTH_BASE, AP_CALLBACK_PORT (8787), AP_CALLBACK_PATH (/callback/ap), AP_SCOPES (edit_rsvp), AP_RSVP_ENDPOINT/AP_RSVP_BODY si le pôle indique un endpoint différent.
+• Le port 8787 doit être joignable depuis actionpopulaire.fr (pare-feu ; reverse proxy HTTPS recommandé pour la redirect URI).
+• Activation en attente de l'enregistrement de l'app OAuth côté pôle outils numériques.
 ```
