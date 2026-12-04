@@ -184,7 +184,9 @@ function installerRelaisAp(client) {
     }
   }
 
-  const intervalle = Number(process.env.AP_INTERVAL_MS || 5 * 60 * 1000);
+  // AP : défaut 2 min (et non 1 min) par politesse envers l'API Action Populaire —
+  // on va justement leur demander un accès OAuth, inutile de les arroser de requêtes.
+  const intervalle = Number(process.env.AP_INTERVAL_MS || 2 * 60 * 1000);
   const timer = setInterval(verifier, intervalle);
   verifier();
   console.log(`Relais AP actif (${GROUPES.length} groupes, toutes les ${Math.round(intervalle / 60000)} min, vers le salon ${salonId}).`);

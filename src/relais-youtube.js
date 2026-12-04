@@ -164,8 +164,9 @@ function installerRelaisYoutube(client) {
   const prevus = chargerDirectsPrevus();
   let directsModifies = false;
   let dernierCycleVideos = 0;
-  // Vidéos/shorts : cycle configurable (défaut 3 min) ; les directs restent vérifiés chaque minute.
-  const intervalleVideos = Number(process.env.YOUTUBE_VIDEO_INTERVAL_MS || 3 * 60 * 1000);
+  // Vidéos/shorts : cycle configurable (défaut 1 min, comme les directs — les flux
+  // sont de toute façon fetchés chaque minute, donc aucun coût supplémentaire).
+  const intervalleVideos = Number(process.env.YOUTUBE_VIDEO_INTERVAL_MS || 60 * 1000);
 
   async function verifierFlux() {
     const guilds = [...client.guilds.cache.values()];
