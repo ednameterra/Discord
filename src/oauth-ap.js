@@ -27,6 +27,8 @@ function actif() {
 const etats = new Map(); // state -> { userId, expire }
 
 function urlAutorisation(userId) {
+  const maintenant = Date.now();
+  for (const [cle, v] of etats) if (v.expire < maintenant) etats.delete(cle); // purge des expirés
   const state = crypto.randomUUID();
   etats.set(state, { userId, expire: Date.now() + 10 * 60 * 1000 });
   const params = new URLSearchParams({
@@ -129,7 +131,13 @@ async function devoiler(userId) {
 // Sync RSVP Discord -> AP. reponse : 'oui' | 'non' ('peutetre' ignoré côté AP).
 // Endpoint exact à confirmer avec le pôle lors de l'enregistrement de l'app ;
 // surchargeable via AP_RSVP_ENDPOINT ({id} = id événement) et AP_RSVP_BODY ({reponse}).
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function appelerRsvp(userId, evenementId, reponse) {
+  // validation d'entrée : l'id doit être un UUID AP et la réponse whitelistée
+  if (!UUID.test(evenementId) || (reponse !== 'oui' && reponse !== 'non')) {
+    console.error(`RSVP AP : entrée invalide (id=${String(evenementId).slice(0, 40)}, reponse=${reponse})`);
+    return { ok: false, statut: 'entrée invalide' };
+  }
   const token = await obtenirToken(userId);
   if (!token) return { ok: false, statut: 'non-lié' };
 
@@ -174,10 +182,14 @@ async function appelerRsvp(userId, evenementId, reponse) {
   return { ok, statut: reponseHttp.status };
 }
 
+function echapperHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function pageHtml(titre, texte, ok) {
-  return `<!doctype html><meta charset="utf-8"><title>${titre}</title>
+  return `<!doctype html><meta charset="utf-8"><title>${echapperHtml(titre)}</title>
 <body style="font-family:sans-serif;max-width:32em;margin:4em auto;text-align:center">
-<h1>${ok ? '✅' : '❌'} ${titre}</h1><p>${texte}</p>
+<h1>${ok ? '✅' : '❌'} ${echapperHtml(titre)}</h1><p>${echapperHtml(texte)}</p>
 <p style="color:#666">Onglet à fermer — retour sur Discord.</p></body>`;
 }
 
