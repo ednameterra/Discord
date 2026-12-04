@@ -184,9 +184,10 @@ function installerRelaisAp(client) {
     }
   }
 
-  const timer = setInterval(verifier, 60 * 60 * 1000);
+  const intervalle = Number(process.env.AP_INTERVAL_MS || 5 * 60 * 1000);
+  const timer = setInterval(verifier, intervalle);
   verifier();
-  console.log(`Relais AP actif (${GROUPES.length} groupes, toutes les heures, vers le salon ${salonId}).`);
+  console.log(`Relais AP actif (${GROUPES.length} groupes, toutes les ${Math.round(intervalle / 60000)} min, vers le salon ${salonId}).`);
   return () => clearInterval(timer);
 }
 

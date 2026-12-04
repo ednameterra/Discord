@@ -164,6 +164,8 @@ function installerRelaisYoutube(client) {
   const prevus = chargerDirectsPrevus();
   let directsModifies = false;
   let dernierCycleVideos = 0;
+  // Vidéos/shorts : cycle configurable (défaut 3 min) ; les directs restent vérifiés chaque minute.
+  const intervalleVideos = Number(process.env.YOUTUBE_VIDEO_INTERVAL_MS || 3 * 60 * 1000);
 
   async function verifierFlux() {
     const guilds = [...client.guilds.cache.values()];
@@ -189,8 +191,8 @@ function installerRelaisYoutube(client) {
       }
     }
     // Les DIRECTS sont vérifiés à chaque cycle (1 min) ; les vidéos et shorts
-    // ne sont publiés qu'au cycle horaire — moins de bruit, dédup inchangée.
-    const publierVideos = Date.now() - dernierCycleVideos >= 60 * 60 * 1000;
+    // ne sont publiés qu'au cycle configuré — moins de bruit, dédup inchangée.
+    const publierVideos = Date.now() - dernierCycleVideos >= intervalleVideos;
     dernierCycleVideos = Date.now();
     for (const url of feeds) {
       try {
@@ -329,7 +331,7 @@ function installerRelaisYoutube(client) {
   // une vérification chaque minute les annonce en quasi temps réel.
   const timer = setInterval(verifierFlux, 60 * 1000);
   verifierFlux();
-  console.log(`Relais YouTube actif (${feeds.length} chaîne(s), directs vérifiés chaque minute, vidéos/shorts chaque heure, vers le salon ${salonId}${salonDirectsId !== salonId ? `, directs vers le salon ${salonDirectsId}` : ''}).`);
+  console.log(`Relais YouTube actif (${feeds.length} chaîne(s), directs vérifiés chaque minute, vidéos/shorts toutes les ${Math.round(intervalleVideos / 60000)} min, vers le salon ${salonId}${salonDirectsId !== salonId ? `, directs vers le salon ${salonDirectsId}` : ''}).`);
   return () => clearInterval(timer);
 }
 
