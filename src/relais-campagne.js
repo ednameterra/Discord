@@ -255,9 +255,10 @@ function installerRelaisCampagne(client) {
     if (changementsRappels) sauverRappels(rappels);
   }
 
-  const timer = setInterval(verifier, 60 * 60 * 1000);
+  const intervalle = Number(process.env.CAMPAGNE_INTERVAL_MS || 60 * 1000);
+  const timer = setInterval(verifier, intervalle);
   verifier();
-  console.log(`Relais campagne actif (agenda 2027 filtré : ${villes.length} villes, vers #${salonId}, rappels bimensuels et J-1).`);
+  console.log(`Relais campagne actif (agenda 2027 filtré : ${villes.length} villes, toutes les ${Math.round(intervalle / 60000)} min, vers #${salonId}, rappels bimensuels et J-1).`);
   return () => clearInterval(timer);
 }
 

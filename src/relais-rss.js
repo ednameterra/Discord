@@ -136,9 +136,10 @@ function installerRelaisRss(client) {
     }
   }
 
-  const timer = setInterval(verifierFlux, 60 * 60 * 1000);
+  const intervalle = Number(process.env.RSS_INTERVAL_MS || 60 * 1000);
+  const timer = setInterval(verifierFlux, intervalle);
   verifierFlux();
-  console.log(`Relais RSS actif (${feeds.length} flux, toutes les heures, vers le salon ${salonId}).`);
+  console.log(`Relais RSS actif (${feeds.length} flux, toutes les ${Math.round(intervalle / 60000)} min, vers le salon ${salonId}).`);
   return () => clearInterval(timer);
 }
 
