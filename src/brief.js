@@ -94,11 +94,10 @@ function compterInscrits(evenementId) {
 
 async function dernierArticle() {
   try {
-    const Parser = require('rss-parser');
-    const parser = new Parser({ timeout: 15000, headers: HEADERS });
+    const { fetchFeed } = require('./relais-rss');
     const urls = (process.env.RSS_FEED_URLS || '').split(',').map((u) => u.trim()).filter(Boolean);
     if (urls.length === 0) return null;
-    const feed = await parser.parseURL(urls[0]);
+    const feed = await fetchFeed(urls[0]);
     return feed.items?.[0] || null;
   } catch {
     return null;

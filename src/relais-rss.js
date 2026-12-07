@@ -15,6 +15,24 @@ const parser = new Parser({
   },
 });
 
+const HEADERS_FLUX = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
+  Accept: 'application/rss+xml,application/atom+xml,application/xml,text/xml,*/*',
+  'Accept-Language': 'fr-FR,fr;q=0.9',
+};
+
+// Télécharge un flux RSS/Atom. Si l'URL passe par le proxy r.jina.ai (contournement
+// d'un bannissement IP du site cible), on demande le contenu brut — sinon jina
+// renvoie une version markdown illisible pour rss-parser.
+async function fetchFeed(url) {
+  const headers = { ...HEADERS_FLUX };
+  if (url.includes('r.jina.ai')) headers['x-return-format'] = 'html';
+  const reponse = await fetch(url, { headers });
+  if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+  return parser.parseString(await reponse.text());
+}
+
 
 // Une « image » qui n'en est pas une : émoji WordPress (s.w.org/images/core/emoji),
 // pixel de suivi, icône minuscule. À ignorer pour tomber sur la vraie og:image.
@@ -46,7 +64,7 @@ function extraireDuFlux(item) {
 
 async function extraireDeLaPage(urlArticle) {
   try {
-    const reponse = await fetch(urlArticle, {
+    let reponse = await fetch(urlArticle, {
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
@@ -54,6 +72,18 @@ async function extraireDeLaPage(urlArticle) {
         'Accept-Language': 'fr-FR,fr;q=0.9',
       },
     });
+    if (reponse.status === 403) {
+      // IP bannie par le site : on repasse par le proxy jina (HTML brut)
+      reponse = await fetch(`https://r.jina.ai/${urlArticle}`, {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
+          Accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
+          'Accept-Language': 'fr-FR,fr;q=0.9',
+          'x-return-format': 'html',
+        },
+      });
+    }
     if (!reponse.ok) {
       console.error(`og:image : ${urlArticle} → HTTP ${reponse.status}`);
       return null;
@@ -103,7 +133,7 @@ function installerRelaisRss(client) {
     const guilds = [...client.guilds.cache.values()];
     for (const url of feeds) {
       try {
-        const feed = await parser.parseURL(url);
+        const feed = await fetchFeed(url);
         const items = (feed.items || []).slice(0, 5);
         for (const item of items.reverse()) {
           const guid = item.guid || item.link;
@@ -143,4 +173,4 @@ function installerRelaisRss(client) {
   return () => clearInterval(timer);
 }
 
-module.exports = { installerRelaisRss, extraireDuFlux, parser };
+module.exports = { installerRelaisRss, extraireDuFlux, parser, fetchFeed };
