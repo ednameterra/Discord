@@ -11,6 +11,7 @@ const HEADERS = {
 };
 
 const FICHIER_MEMOIRE = path.join('data', 'rappels-ap.json');
+const FICHIER_MANUELLES = path.join('data', 'ap-fiches-manuelles.json');
 
 function chargerMem() {
   try {
@@ -36,6 +37,32 @@ function installerRappelsAp(client) {
     const memoire = chargerMem();
     let nouvelles = 0;
 
+    // Candidats : flux AP des groupes suivis + fiches créées manuellement (/fiche-ap),
+    // dont l'événement peut ne pas apparaître dans les flux des groupes.
+    const candidats = []; // { groupeNom, evt }
+    for (const groupe of GROUPES) {
+      try {
+        const reponse = await fetch(
+          `https://actionpopulaire.fr/api/groupes/${groupe.id}/evenements/`,
+          { headers: HEADERS },
+        );
+        if (!reponse.ok) continue;
+        const evenements = await reponse.json();
+        for (const evt of evenements) candidats.push({ groupeNom: groupe.nom, evt });
+      } catch (error) {
+        console.error(`Rappel J-1 ${groupe.nom} échoué :`, error.message);
+      }
+    }
+    try {
+      const manuelles = JSON.parse(fs.readFileSync(FICHIER_MANUELLES, 'utf8'));
+      for (const [id, f] of Object.entries(manuelles)) {
+        candidats.push({
+          groupeNom: '📌 fiche manuelle',
+          evt: { id, name: f.titre, startTime: new Date(Number(f.debut)).toISOString(), location: null },
+        });
+      }
+    } catch {}
+
     for (const guild of client.guilds.cache.values()) {
       const salonParDefaut = guild.channels.cache.get(salonId);
       if (!salonParDefaut?.isTextBased()) continue;
@@ -47,44 +74,31 @@ function installerRappelsAp(client) {
         return salon?.isTextBased() ? salon : null;
       };
 
-      for (const groupe of GROUPES) {
-        try {
-          const reponse = await fetch(
-            `https://actionpopulaire.fr/api/groupes/${groupe.id}/evenements/`,
-            { headers: HEADERS },
-          );
-          if (!reponse.ok) continue;
-          const evenements = await reponse.json();
+      for (const { groupeNom, evt } of candidats) {
+        if (memoire.includes(evt.id)) continue;
+        const debut = new Date(evt.startTime).getTime();
+        const dans24h = debut - Date.now();
+        if (dans24h <= 0 || dans24h > 24 * 60 * 60 * 1000) continue;
 
-          for (const evt of evenements) {
-            if (memoire.includes(evt.id)) continue;
-            const debut = new Date(evt.startTime).getTime();
-            const dans24h = debut - Date.now();
-            if (dans24h <= 0 || dans24h > 24 * 60 * 60 * 1000) continue;
+        const lieu = evt.location?.shortAddress || evt.location?.name || 'Lieu à préciser';
+        const embed = new EmbedBuilder()
+          .setColor(0xfaa61a)
+          .setTitle(`⏰ Rappel J-1 : ${evt.name}`)
+          .setURL(`https://actionpopulaire.fr/evenements/${evt.id}/`)
+          .setDescription(`C'est demain ! Pensez à confirmer votre venue et à inviter autour de vous.`)
+          .addFields(
+            { name: 'Groupe', value: groupeNom, inline: true },
+            { name: 'Quand ?', value: `<t:${Math.floor(debut / 1000)}:F>`, inline: true },
+            { name: 'Où ?', value: lieu, inline: true },
+          )
+          .setFooter({ text: 'Rappel automatique — Action Populaire' })
+          .setTimestamp();
 
-            const lieu = evt.location?.shortAddress || evt.location?.name || 'Lieu à préciser';
-            const embed = new EmbedBuilder()
-              .setColor(0xfaa61a)
-              .setTitle(`⏰ Rappel J-1 : ${evt.name}`)
-              .setURL(`https://actionpopulaire.fr/evenements/${evt.id}/`)
-              .setDescription(`C'est demain ! Pensez à confirmer votre venue et à inviter autour de vous.`)
-              .addFields(
-                { name: 'Groupe', value: groupe.nom, inline: true },
-                { name: 'Quand ?', value: `<t:${Math.floor(debut / 1000)}:F>`, inline: true },
-                { name: 'Où ?', value: lieu, inline: true },
-              )
-              .setFooter({ text: 'Rappel automatique — Action Populaire' })
-              .setTimestamp();
-
-            const salon = salonPour(groupe);
-            if (salon) {
-              await salon.send({ content: '@here', embeds: [embed] }).catch(() => {});
-              memoire.push(evt.id);
-              nouvelles += 1;
-            }
-          }
-        } catch (error) {
-          console.error(`Rappel J-1 ${groupe.nom} échoué :`, error.message);
+        const salon = salonPour({});
+        if (salon) {
+          await salon.send({ content: '@here', embeds: [embed] }).catch(() => {});
+          memoire.push(evt.id);
+          nouvelles += 1;
         }
       }
     }

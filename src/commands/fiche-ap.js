@@ -1,4 +1,6 @@
 const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
+const fs = require('node:fs');
+const path = require('node:path');
 const { LIBELLES, libelleCompteur, rangeeBoutonLier } = require('../rsvp');
 
 const HEADERS = {
@@ -160,7 +162,24 @@ module.exports = {
         .setStyle(ButtonStyle.Link),
     );
 
-    await salon.send({ embeds: [embed], components: [boutons, rangeeBoutonLier()] });
+    const message = await salon.send({ embeds: [embed], components: [boutons, rangeeBoutonLier()] });
+
+    // La fiche manuelle est mémorisée : le brief hebdo et les rappels J-1 s'appuient
+    // dessus (l'événement peut ne pas apparaître dans les flux AP des groupes suivis).
+    try {
+      const FICHIER = path.join('data', 'ap-fiches-manuelles.json');
+      let fiches = {};
+      try { fiches = JSON.parse(fs.readFileSync(FICHIER, 'utf8')); } catch {}
+      fiches[evenement.id] = {
+        messageId: message.id,
+        salonId: salon.id,
+        titre: String(evenement.name || '').slice(0, 200),
+        debut,
+        fin,
+      };
+      fs.mkdirSync('data', { recursive: true });
+      fs.writeFileSync(FICHIER, JSON.stringify(fiches, null, 2));
+    } catch {}
     await interaction.editReply(`✅ Fiche créée dans <#${salon.id}>.`);
   },
 };
