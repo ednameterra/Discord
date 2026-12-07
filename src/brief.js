@@ -64,6 +64,20 @@ async function evenementsDeLaSemaine() {
     }
   }
 
+  // Fiches créées manuellement (/fiche-ap) : l'événement peut ne pas être dans les
+  // flux des groupes suivis (ex. assemblée de circonscription) — on les inclut ici.
+  try {
+    const manuelles = JSON.parse(fs.readFileSync(path.join('data', 'ap-fiches-manuelles.json'), 'utf8'));
+    for (const [id, f] of Object.entries(manuelles)) {
+      if (vus.has(id)) continue;
+      const debut = Number(f.debut);
+      if (debut >= maintenant && debut <= dans7j) {
+        vus.add(id);
+        evenements.push({ groupe: '📌 fiche manuelle', evt: { id, name: f.titre, startTime: new Date(debut).toISOString(), location: null } });
+      }
+    }
+  } catch {}
+
   evenements.sort((a, b) => new Date(a.evt.startTime) - new Date(b.evt.startTime));
   return evenements;
 }
