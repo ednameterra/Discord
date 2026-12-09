@@ -78,6 +78,19 @@ async function evenementsDeLaSemaine() {
     }
   } catch {}
 
+  // Formations publiées via /formation
+  try {
+    const formations = JSON.parse(fs.readFileSync(path.join('data', 'formations.json'), 'utf8'));
+    for (const [id, f] of Object.entries(formations)) {
+      if (vus.has(id)) continue;
+      const debut = Number(f.debut);
+      if (debut >= maintenant && debut <= dans7j) {
+        vus.add(id);
+        evenements.push({ groupe: '🎓 formation', evt: { id, name: f.titre, startTime: new Date(debut).toISOString(), location: { name: 'En ligne' } } });
+      }
+    }
+  } catch {}
+
   evenements.sort((a, b) => new Date(a.evt.startTime) - new Date(b.evt.startTime));
   return evenements;
 }
