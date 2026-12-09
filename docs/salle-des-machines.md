@@ -19,6 +19,8 @@ Chaque bloc ci-dessous est un message prêt à coller dans le salon, puis à ép
   (événements membres, hors-groupes… ; option salon pour une autre destination)
 /compte-ap — voir/gérer le lien entre son compte Discord et Action Populaire
   (bouton « 🔗 Lier mon compte AP » aussi présent sous chaque fiche AP)
+/formation titre date lien-zoom [description] [salon] — publie une fiche formation en ligne
+  (bouton Zoom + RSVP) dans #formations (sinon #agenda) ; incluse au brief hebdo
 /odj — publie un ordre du jour (titre, date tolérante « demain 20h », 1 à 5 points) ; défaut #reunions
 /combien — chiffres du labo : membres, validé·es, inscriptions en cours
 /membres — liste des membres : pseudo affiché, nom de compte, arrivée, rôles (fichier texte joint, pseudos en direct et non depuis le cache)
