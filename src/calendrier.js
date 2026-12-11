@@ -128,15 +128,15 @@ function grilleDuMois(evenements) {
   const cellules = [];
   for (let i = 0; i < decalage; i++) cellules.push('');
   for (let j = 1; j <= joursDansMois; j++) {
-    const aEvenements = parJour[j] && parJour[j].size > 0;
-    const cellule = `${j}${aEvenements ? '*' : ''}`;
+    const emojis = [...(parJour[j] || [])].join(''); // 1 emoji = 2 unités UTF-16 → largeur ~2 cellules
+    const cellule = `${j}${emojis}`;
     cellules.push(j === aujourdhui ? `[${cellule}]` : cellule);
   }
   while (cellules.length % 7 !== 0) cellules.push('');
 
   const lignes = ['lu ma me je ve sa di'];
   for (let i = 0; i < cellules.length; i += 7) {
-    lignes.push(cellules.slice(i, i + 7).map((c) => c.padEnd(5)).join(' ').trimEnd());
+    lignes.push(cellules.slice(i, i + 7).map((c) => c.padEnd(6)).join('').trimEnd());
   }
   return lignes.join('\n');
 }
@@ -162,7 +162,7 @@ function construireEmbed(evenements) {
   embed.addFields({
     name: 'Légende',
     value:
-      '* = au moins un événement ce jour-là · [jour] = aujourd’hui · 🚪 porte-à-porte · 📄 tracts · 🏛️ assemblée · 💬 réunion · ✊ action · 📅 autre AP · 📌 fiche manuelle · 🎓 formation',
+      '[jour] = aujourd’hui · l’emoji dans la grille = type d’événement : 🚪 porte-à-porte · 📄 tracts · 🏛️ assemblée · 💬 réunion · ✊ action · 📅 autre AP · 📌 fiche manuelle · 🎓 formation — détails ci-dessus',
   });
   return embed;
 }
