@@ -95,7 +95,21 @@ async function collecterEvenements() {
   return liste;
 }
 
-// Emoji affiché selon le type et le contenu du nom (évite le 📅 « 17 juillet » partout)
+// Code lettre (1 caractère = aligné en bloc de code) selon le type/le nom de l'événement.
+// Les emojis ne tiennent pas dans la grille (images double largeur) : ils restent dans la liste.
+function codePour(e) {
+  if (e.type === 'formation') return 'F';
+  if (e.type === 'manuelle') return 'M';
+  const n = (e.name || '').toLowerCase();
+  if (n.includes('porte-à-porte') || n.includes('porte à porte')) return 'P';
+  if (n.includes('tract') || n.includes('diffusion')) return 'T';
+  if (n.includes('assemblée')) return 'A';
+  if (n.includes('réunion')) return 'R';
+  if (n.includes('action')) return 'X';
+  return 'E';
+}
+
+// Emoji affiché dans la liste « Prochains événements » (évite le 📅 « 17 juillet » partout)
 function emojiPour(e) {
   if (e.type === 'formation') return '🎓';
   if (e.type === 'manuelle') return '📌';
@@ -122,19 +136,19 @@ function grilleDuMois(evenements) {
   const parJour = {};
   for (const e of evenements) {
     const j = Number(JOUR_NUM.format(new Date(e.debut)));
-    (parJour[j] = parJour[j] || new Set()).add(emojiPour(e));
+    (parJour[j] = parJour[j] || new Set()).add(codePour(e));
   }
 
   const cellules = [];
   for (let i = 0; i < decalage; i++) cellules.push('');
   for (let j = 1; j <= joursDansMois; j++) {
-    const emojis = [...(parJour[j] || [])].join(''); // 1 emoji = 2 unités UTF-16 → largeur ~2 cellules
-    const cellule = `${j}${emojis}`;
+    const codes = [...(parJour[j] || [])].join('');
+    const cellule = `${j}${codes}`;
     cellules.push(j === aujourdhui ? `[${cellule}]` : cellule);
   }
   while (cellules.length % 7 !== 0) cellules.push('');
 
-  const lignes = ['lu ma me je ve sa di'];
+  const lignes = [['lu', 'ma', 'me', 'je', 've', 'sa', 'di'].map((c) => c.padEnd(6)).join('').trimEnd()];
   for (let i = 0; i < cellules.length; i += 7) {
     lignes.push(cellules.slice(i, i + 7).map((c) => c.padEnd(6)).join('').trimEnd());
   }
@@ -162,7 +176,7 @@ function construireEmbed(evenements) {
   embed.addFields({
     name: 'Légende',
     value:
-      '[jour] = aujourd’hui · l’emoji dans la grille = type d’événement : 🚪 porte-à-porte · 📄 tracts · 🏛️ assemblée · 💬 réunion · ✊ action · 📅 autre AP · 📌 fiche manuelle · 🎓 formation — détails ci-dessus',
+      '[jour] = aujourd’hui · codes grille : P porte-à-porte · T tracts · A assemblée · R réunion · X action · E autre événement AP · M fiche manuelle · F formation — emojis et détails dans « Prochains événements »',
   });
   return embed;
 }
