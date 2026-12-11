@@ -127,9 +127,9 @@ function grilleDuMois(cle) {
   }
   while (cellules.length % 7 !== 0) cellules.push('');
 
-  const lignes = [['lu', 'ma', 'me', 'je', 've', 'sa', 'di'].map((c) => c.padEnd(6)).join('').trimEnd()];
+  const lignes = [['lu', 'ma', 'me', 'je', 've', 'sa', 'di'].map((c) => c.padEnd(4)).join('').trimEnd()];
   for (let i = 0; i < cellules.length; i += 7) {
-    lignes.push(cellules.slice(i, i + 7).map((c) => c.padEnd(6)).join('').trimEnd());
+    lignes.push(cellules.slice(i, i + 7).map((c) => c.padEnd(4)).join('').trimEnd());
   }
   return lignes.join('\n');
 }
