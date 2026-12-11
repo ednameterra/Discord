@@ -23,6 +23,7 @@ const { installerRelaisYoutube } = require('./relais-youtube');
 const { installerRelaisAp } = require('./relais-ap');
 const { installerRappelsAp } = require('./rappels-ap');
 const { installerRappelsFormations } = require('./rappels-formations');
+const { installerCalendrier } = require('./calendrier');
 const { gererBouton } = require('./rsvp');
 
 const { demarrerServeurCallback, gererBoutonLier, gererBoutonDelier } = require('./oauth-ap');
@@ -57,6 +58,7 @@ client.once(Events.ClientReady, (c) => {
   installerRelaisAp(client);
   installerRappelsAp(client);
   installerRappelsFormations(client);
+  installerCalendrier(client);
   installerBrief(client);
   installerRelaisCampagne(client);
   demarrerServeurCallback();
