@@ -242,15 +242,15 @@ function installerCalendrier(client) {
     return () => {};
   }
 
-  async function rendre(cle) {
-    const memo = chargerMemo();
+  // Le même objet memo est passé à rendre() : le messageId écrit par publier()
+  // est bien celui que verifier() sauve (sinon repost à chaque tick horaire).
+  async function rendre(memo, cle) {
     const guild = client.guilds.cache.first();
     const salon = guild?.channels.cache.get(salonId);
-    if (!salon?.isTextBased()) return null;
+    if (!salon?.isTextBased()) return false;
     const evenements = await collecterEvenements(cle);
     const embed = construireEmbed(evenements, cle);
-    await publier(salon, embed, composantsPour(evenements), memo);
-    return { memo, evenements };
+    return publier(salon, embed, composantsPour(evenements), memo);
   }
 
   async function verifier() {
@@ -260,7 +260,7 @@ function installerCalendrier(client) {
     if (guild) {
       const aVenir = (await collecterEvenements(cleMois(new Date()))).filter((e) => e.debut > Date.now());
       const crees = await synchroniserEvenementsNatifs(guild, aVenir, memo);
-      const misAJour = (await rendre(memo.mois)) ? true : false;
+      const misAJour = await rendre(memo, memo.mois);
       if (crees > 0 || misAJour) {
         console.log(`Agenda : ${crees} événement(s) natif(s) créé(s), calendrier ${misAJour ? 'mis à jour' : 'inchangé'}.`);
       }
