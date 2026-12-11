@@ -115,12 +115,13 @@ function grilleDuMois(evenements) {
   const cellules = [];
   for (let i = 0; i < decalage; i++) cellules.push('');
   for (let j = 1; j <= joursDansMois; j++) {
-    const emo = [...(parJour[j] || [])].join('');
-    cellules.push(j === aujourdhui ? `**${j}**${emo}` : `${j}${emo}`);
+    const aEvenements = parJour[j] && parJour[j].size > 0;
+    const cellule = `${j}${aEvenements ? '*' : ''}`;
+    cellules.push(j === aujourdhui ? `[${cellule}]` : cellule);
   }
   while (cellules.length % 7 !== 0) cellules.push('');
 
-  const lignes = ['lu  ma  me  je  ve  sa  di'];
+  const lignes = ['lu ma me je ve sa di'];
   for (let i = 0; i < cellules.length; i += 7) {
     lignes.push(cellules.slice(i, i + 7).map((c) => c.padEnd(5)).join(' ').trimEnd());
   }
@@ -145,7 +146,10 @@ function construireEmbed(evenements) {
         .slice(0, 1024),
     });
   }
-  embed.addFields({ name: 'Légende', value: '📅 événement AP · 📌 fiche manuelle · 🎓 formation' });
+  embed.addFields({
+    name: 'Légende',
+    value: '* = au moins un événement ce jour-là · [jour] = aujourd’hui · 📅 AP · 📌 fiche manuelle · 🎓 formation (détails ci-dessus)',
+  });
   return embed;
 }
 
