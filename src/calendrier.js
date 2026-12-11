@@ -2,6 +2,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {
   EmbedBuilder,
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  StringSelectMenuBuilder,
+  MessageFlags,
+  Events,
   GuildScheduledEventEntityType,
   GuildScheduledEventPrivacyLevel,
 } = require('discord.js');
@@ -14,13 +20,12 @@ const HEADERS = {
   'Accept-Language': 'fr-FR,fr;q=0.9',
 };
 
-const FICHIER_MEMOIRE = path.join('data', 'calendrier.json'); // { messageId, events: { id: scheduledEventId } }
+const FICHIER_MEMOIRE = path.join('data', 'calendrier.json'); // { messageId, events: { id: scheduledEventId }, mois: 'YYYY-MM', dernierRendu }
 const MAX_EVENEMENTS_NATIFS = 25;
 
 const CLE_MOIS = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' });
 const MOIS = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', month: 'long', year: 'numeric' });
 const JOUR_NUM = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric' });
-const PARTIES_DATE = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
 
 const cleMois = (d) => CLE_MOIS.format(d); // « 2026-12 »
 
@@ -37,18 +42,29 @@ function sauverMemo(memo) {
   fs.writeFileSync(FICHIER_MEMOIRE, JSON.stringify(memo, null, 2));
 }
 
-// Événements du mois en cours (heure de Paris) : flux AP des groupes suivis,
+// Emoji affiché dans les listes (évite le 📅 « 17 juillet » générique)
+function emojiPour(e) {
+  if (e.type === 'formation') return '🎓';
+  if (e.type === 'manuelle') return '📌';
+  const n = (e.name || '').toLowerCase();
+  if (n.includes('porte-à-porte') || n.includes('porte à porte')) return '🚪';
+  if (n.includes('tract') || n.includes('diffusion')) return '📄';
+  if (n.includes('assemblée')) return '🏛️';
+  if (n.includes('réunion')) return '💬';
+  if (n.includes('action')) return '✊';
+  return '📅';
+}
+
+// Événements d'un mois donné (« YYYY-MM », heure de Paris) : flux AP des groupes,
 // fiches manuelles (/fiche-ap) et formations (/formation).
-async function collecterEvenements() {
-  const maintenant = new Date();
-  const cle = cleMois(maintenant);
+async function collecterEvenements(cleCible) {
   const liste = [];
   const vus = new Set();
 
   const ajouter = (id, name, debut, type, lieu, url) => {
     const d = new Date(debut);
     if (Number.isNaN(d.getTime())) return;
-    if (cleMois(d) !== cle) return;
+    if (cleMois(d) !== cleCible) return;
     const cleId = String(id);
     if (vus.has(cleId)) return;
     vus.add(cleId);
@@ -95,81 +111,87 @@ async function collecterEvenements() {
   return liste;
 }
 
-// Emoji affiché selon le type et le contenu du nom (évite le 📅 « 17 juillet » partout)
-function emojiPour(e) {
-  if (e.type === 'formation') return '🎓';
-  if (e.type === 'manuelle') return '📌';
-  const n = (e.name || '').toLowerCase();
-  if (n.includes('porte-à-porte') || n.includes('porte à porte')) return '🚪';
-  if (n.includes('tract') || n.includes('diffusion')) return '📄';
-  if (n.includes('assemblée')) return '🏛️';
-  if (n.includes('réunion')) return '💬';
-  if (n.includes('action')) return '✊';
-  return '📅';
-}
-
-function grilleDuMois(evenements) {
+// Grille du mois « YYYY-MM », en bloc de code (monospace → alignée).
+// Le nombre de jours et le décalage du 1er sont calculés : 28/29/30/31 jours OK.
+function grilleDuMois(cle) {
+  const [y, m] = cle.split('-').map(Number);
   const maintenant = new Date();
-  const p = PARTIES_DATE.formatToParts(maintenant);
-  const y = Number(p.find((x) => x.type === 'year').value);
-  const m = Number(p.find((x) => x.type === 'month').value);
   const aujourdhui = Number(JOUR_NUM.format(maintenant));
-
-  const premier = new Date(Date.UTC(y, m - 1, 1));
-  const decalage = (premier.getUTCDay() + 6) % 7; // lundi = 0
+  const decalage = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; // lundi = 0
   const joursDansMois = new Date(Date.UTC(y, m, 0)).getUTCDate();
-
-  const parJour = {};
-  for (const e of evenements) {
-    const j = Number(JOUR_NUM.format(new Date(e.debut)));
-    (parJour[j] = parJour[j] || new Set()).add(emojiPour(e));
-  }
 
   const cellules = [];
   for (let i = 0; i < decalage; i++) cellules.push('');
   for (let j = 1; j <= joursDansMois; j++) {
-    const aEvenements = parJour[j] && parJour[j].size > 0;
-    const cellule = `${j}${aEvenements ? '*' : ''}`;
-    cellules.push(j === aujourdhui ? `[${cellule}]` : cellule);
+    cellules.push(cle === cleMois(maintenant) && j === aujourdhui ? `[${j}]` : String(j));
   }
   while (cellules.length % 7 !== 0) cellules.push('');
 
-  const lignes = ['lu ma me je ve sa di'];
+  const lignes = [['lu', 'ma', 'me', 'je', 've', 'sa', 'di'].map((c) => c.padEnd(6)).join('').trimEnd()];
   for (let i = 0; i < cellules.length; i += 7) {
-    lignes.push(cellules.slice(i, i + 7).map((c) => c.padEnd(5)).join(' ').trimEnd());
+    lignes.push(cellules.slice(i, i + 7).map((c) => c.padEnd(6)).join('').trimEnd());
   }
   return lignes.join('\n');
 }
 
-function construireEmbed(evenements) {
+function construireEmbed(evenements, cle) {
+  const [y, m] = cle.split('-').map(Number);
+  const dateMois = new Date(Date.UTC(y, m - 1, 15)); // milieu du mois, label Paris
   const embed = new EmbedBuilder()
     .setColor(0xe02b2b)
-    .setTitle(`📅 Agenda — ${MOIS.format(new Date())}`)
-    .setDescription(`\`\`\`\n${grilleDuMois(evenements)}\n\`\`\``)
-    .setFooter({ text: 'Mis à jour automatiquement — rappels J-1 @here dans le salon' })
+    .setTitle(`📅 Agenda — ${MOIS.format(dateMois)}`)
+    .setDescription(`\`\`\`\n${grilleDuMois(cle)}\n\`\`\``)
+    .setFooter({ text: '◀ ▶ changent de mois · menu déroulant = événements d’un jour · rappels J-1 @here automatiques' })
     .setTimestamp();
 
-  const aVenir = evenements.filter((e) => e.debut >= Date.now()).slice(0, 10);
-  if (aVenir.length > 0) {
+  const duMois = evenements.slice(0, 10);
+  if (duMois.length > 0) {
     embed.addFields({
-      name: `⏭️ Prochains événements (${aVenir.length})`,
-      value: aVenir
+      name: `Événements du mois (${evenements.length})`,
+      value: duMois
         .map((e) => `${emojiPour(e)} **${e.name}** — <t:${Math.floor(e.debut / 1000)}:D>`)
         .join('\n')
         .slice(0, 1024),
     });
   }
-  embed.addFields({
-    name: 'Légende',
-    value:
-      '* = au moins un événement ce jour-là · [jour] = aujourd’hui · 🚪 porte-à-porte · 📄 tracts · 🏛️ assemblée · 💬 réunion · ✊ action · 📅 autre AP · 📌 fiche manuelle · 🎓 formation',
-  });
   return embed;
 }
 
-// Crée un événement natif Discord (onglet Événements, notif « prévenez-moi »)
-// pour chaque événement du mois pas encore créé. Nécessite la permission
-// « Gérer les événements » sur le serveur.
+// Boutons ◀ ▶ aujourd’hui + menu déroulant des jours avec événements
+function composantsPour(evenements) {
+  const rows = [
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId('cal:prev').setLabel('◀ Précédent').setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId('cal:now').setLabel('Aujourd’hui').setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId('cal:next').setLabel('Suivant ▶').setStyle(ButtonStyle.Secondary),
+    ),
+  ];
+  const parJour = {};
+  for (const e of evenements) {
+    const j = Number(JOUR_NUM.format(new Date(e.debut)));
+    (parJour[j] = parJour[j] || []).push(e);
+  }
+  const jours = Object.keys(parJour).map(Number).sort((a, b) => a - b).slice(0, 25); // max 25 options
+  if (jours.length > 0) {
+    rows.push(
+      new ActionRowBuilder().addComponents(
+        new StringSelectMenuBuilder()
+          .setCustomId('cal:jours')
+          .setPlaceholder('📆 Voir les événements d’un jour…')
+          .addOptions(
+            jours.map((j) => ({
+              label: `${j} — ${parJour[j].length} événement${parJour[j].length > 1 ? 's' : ''}`,
+              value: String(j),
+              emoji: emojiPour(parJour[j][0]),
+            })),
+          ),
+      ),
+    );
+  }
+  return rows;
+}
+
+// Événements natifs Discord (onglet Événements, notif « prévenez-moi ») pour le mois en cours
 async function synchroniserEvenementsNatifs(guild, evenements, memo) {
   memo.events = memo.events || {};
   let crees = 0;
@@ -194,26 +216,22 @@ async function synchroniserEvenementsNatifs(guild, evenements, memo) {
   return crees;
 }
 
-async function publier(salon, embed, memo) {
+async function publier(salon, embed, components, memo) {
+  const cleRendu = JSON.stringify({ t: embed.data.title, d: embed.data.description, f: embed.data.fields });
   if (memo.messageId) {
     try {
       const message = await salon.messages.fetch(memo.messageId);
-      const ancien = message.embeds[0];
-      if (
-        ancien &&
-        ancien.description === embed.data.description &&
-        JSON.stringify(ancien.fields) === JSON.stringify(embed.data.fields)
-      ) {
-        return false; // rien de neuf
-      }
-      await message.edit({ embeds: [embed] });
+      if (memo.dernierRendu === cleRendu) return false; // rien de neuf
+      await message.edit({ embeds: [embed], components });
+      memo.dernierRendu = cleRendu;
       return true;
     } catch {
       // message supprimé → on reposte ci-dessous
     }
   }
-  const message = await salon.send({ embeds: [embed] });
+  const message = await salon.send({ embeds: [embed], components });
   memo.messageId = message.id;
+  memo.dernierRendu = cleRendu;
   return true;
 }
 
@@ -224,28 +242,72 @@ function installerCalendrier(client) {
     return () => {};
   }
 
+  async function rendre(cle) {
+    const memo = chargerMemo();
+    const guild = client.guilds.cache.first();
+    const salon = guild?.channels.cache.get(salonId);
+    if (!salon?.isTextBased()) return null;
+    const evenements = await collecterEvenements(cle);
+    const embed = construireEmbed(evenements, cle);
+    await publier(salon, embed, composantsPour(evenements), memo);
+    return { memo, evenements };
+  }
+
   async function verifier() {
     const memo = chargerMemo();
-    for (const guild of client.guilds.cache.values()) {
-      const salon = guild.channels.cache.get(salonId);
-      if (!salon?.isTextBased()) continue;
-
-      const evenements = await collecterEvenements();
-      const aVenir = evenements.filter((e) => e.debut > Date.now());
+    memo.mois = memo.mois || cleMois(new Date());
+    const guild = client.guilds.cache.first();
+    if (guild) {
+      const aVenir = (await collecterEvenements(cleMois(new Date()))).filter((e) => e.debut > Date.now());
       const crees = await synchroniserEvenementsNatifs(guild, aVenir, memo);
-      const misAJour = await publier(salon, construireEmbed(evenements), memo);
-
+      const misAJour = (await rendre(memo.mois)) ? true : false;
       if (crees > 0 || misAJour) {
         console.log(`Agenda : ${crees} événement(s) natif(s) créé(s), calendrier ${misAJour ? 'mis à jour' : 'inchangé'}.`);
       }
-      break; // un seul serveur
     }
     sauverMemo(memo);
   }
 
+  // Interactions : navigation ◀ ▶ / aujourd’hui + menu des jours
+  client.on(Events.InteractionCreate, async (interaction) => {
+    try {
+      if (interaction.isButton() && interaction.customId.startsWith('cal:')) {
+        const memo = chargerMemo();
+        const [y, m] = (memo.mois || cleMois(new Date())).split('-').map(Number);
+        let ny = y;
+        let nm = m;
+        if (interaction.customId === 'cal:prev') { nm -= 1; if (nm < 1) { nm = 12; ny -= 1; } }
+        if (interaction.customId === 'cal:next') { nm += 1; if (nm > 12) { nm = 1; ny += 1; } }
+        if (interaction.customId === 'cal:now') { const c = cleMois(new Date()).split('-').map(Number); ny = c[0]; nm = c[1]; }
+        const cle = `${ny}-${String(nm).padStart(2, '0')}`;
+        const evenements = await collecterEvenements(cle);
+        await interaction.update({ embeds: [construireEmbed(evenements, cle)], components: composantsPour(evenements) });
+        memo.mois = cle;
+        sauverMemo(memo);
+      } else if (interaction.isStringSelectMenu() && interaction.customId === 'cal:jours') {
+        const memo = chargerMemo();
+        const cle = memo.mois || cleMois(new Date());
+        const jour = Number(interaction.values[0]);
+        const duJour = (await collecterEvenements(cle)).filter(
+          (e) => Number(JOUR_NUM.format(new Date(e.debut))) === jour,
+        );
+        const lignes = duJour.map(
+          (e) =>
+            `${emojiPour(e)} **${e.name}** — <t:${Math.floor(e.debut / 1000)}:F>${e.lieu ? ` · ${e.lieu}` : ''}${e.url ? ` · [lien](${e.url})` : ''}`,
+        );
+        await interaction.reply({
+          content: lignes.length ? lignes.join('\n').slice(0, 2000) : 'Rien ce jour-là.',
+          flags: MessageFlags.Ephemeral,
+        });
+      }
+    } catch (error) {
+      console.error('Interaction calendrier :', error.message);
+    }
+  });
+
   const timer = setInterval(verifier, 60 * 60 * 1000);
   verifier();
-  console.log(`Agenda calendrier actif (mise à jour horaire, salon ${salonId}).`);
+  console.log(`Agenda calendrier interactif actif (mise à jour horaire, salon ${salonId}).`);
   return () => clearInterval(timer);
 }
 
