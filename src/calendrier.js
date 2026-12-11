@@ -45,14 +45,14 @@ async function collecterEvenements() {
   const liste = [];
   const vus = new Set();
 
-  const ajouter = (id, name, debut, emoji, lieu, url) => {
+  const ajouter = (id, name, debut, type, lieu, url) => {
     const d = new Date(debut);
     if (Number.isNaN(d.getTime())) return;
     if (cleMois(d) !== cle) return;
     const cleId = String(id);
     if (vus.has(cleId)) return;
     vus.add(cleId);
-    liste.push({ id: cleId, name, debut: d.getTime(), emoji, lieu: lieu || '', url: url || '' });
+    liste.push({ id: cleId, name, debut: d.getTime(), type, lieu: lieu || '', url: url || '' });
   };
 
   for (const groupe of GROUPES) {
@@ -67,7 +67,7 @@ async function collecterEvenements() {
           evt.id,
           evt.name,
           evt.startTime,
-          '📅',
+          'ap',
           evt.location?.shortAddress || evt.location?.name,
           `https://actionpopulaire.fr/evenements/${evt.id}/`,
         );
@@ -80,19 +80,32 @@ async function collecterEvenements() {
   try {
     const manuelles = JSON.parse(fs.readFileSync(path.join('data', 'ap-fiches-manuelles.json'), 'utf8'));
     for (const [id, f] of Object.entries(manuelles)) {
-      ajouter(id, f.titre, Number(f.debut), '📌', '', '');
+      ajouter(id, f.titre, Number(f.debut), 'manuelle', '', '');
     }
   } catch {}
 
   try {
     const formations = JSON.parse(fs.readFileSync(path.join('data', 'formations.json'), 'utf8'));
     for (const [id, f] of Object.entries(formations)) {
-      ajouter(id, f.titre, Number(f.debut), '🎓', 'En ligne (Zoom)', f.lien || '');
+      ajouter(id, f.titre, Number(f.debut), 'formation', 'En ligne (Zoom)', f.lien || '');
     }
   } catch {}
 
   liste.sort((a, b) => a.debut - b.debut);
   return liste;
+}
+
+// Emoji affiché selon le type et le contenu du nom (évite le 📅 « 17 juillet » partout)
+function emojiPour(e) {
+  if (e.type === 'formation') return '🎓';
+  if (e.type === 'manuelle') return '📌';
+  const n = (e.name || '').toLowerCase();
+  if (n.includes('porte-à-porte') || n.includes('porte à porte')) return '🚪';
+  if (n.includes('tract') || n.includes('diffusion')) return '📄';
+  if (n.includes('assemblée')) return '🏛️';
+  if (n.includes('réunion')) return '💬';
+  if (n.includes('action')) return '✊';
+  return '📅';
 }
 
 function grilleDuMois(evenements) {
@@ -109,7 +122,7 @@ function grilleDuMois(evenements) {
   const parJour = {};
   for (const e of evenements) {
     const j = Number(JOUR_NUM.format(new Date(e.debut)));
-    (parJour[j] = parJour[j] || new Set()).add(e.emoji);
+    (parJour[j] = parJour[j] || new Set()).add(emojiPour(e));
   }
 
   const cellules = [];
@@ -141,14 +154,15 @@ function construireEmbed(evenements) {
     embed.addFields({
       name: `⏭️ Prochains événements (${aVenir.length})`,
       value: aVenir
-        .map((e) => `${e.emoji} **${e.name}** — <t:${Math.floor(e.debut / 1000)}:D>`)
+        .map((e) => `${emojiPour(e)} **${e.name}** — <t:${Math.floor(e.debut / 1000)}:D>`)
         .join('\n')
         .slice(0, 1024),
     });
   }
   embed.addFields({
     name: 'Légende',
-    value: '* = au moins un événement ce jour-là · [jour] = aujourd’hui · 📅 AP · 📌 fiche manuelle · 🎓 formation (détails ci-dessus)',
+    value:
+      '* = au moins un événement ce jour-là · [jour] = aujourd’hui · 🚪 porte-à-porte · 📄 tracts · 🏛️ assemblée · 💬 réunion · ✊ action · 📅 autre AP · 📌 fiche manuelle · 🎓 formation',
   });
   return embed;
 }
