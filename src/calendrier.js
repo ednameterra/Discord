@@ -88,7 +88,24 @@ async function collecterEvenements(cleCible) {
           `https://actionpopulaire.fr/evenements/${evt.id}/`,
         );
       }
-    } catch {
+      // Événements rejoints par le groupe (non co-organisateur)
+      const repR = await fetch(
+        `https://actionpopulaire.fr/api/groupes/${groupe.id}/evenements-rejoints/`,
+        { headers: HEADERS },
+      );
+      if (repR.ok) {
+        for (const evt of await repR.json()) {
+          ajouter(
+            evt.id,
+            evt.name,
+            evt.startTime,
+            'ap',
+            evt.location?.shortAddress || evt.location?.name,
+            `https://actionpopulaire.fr/evenements/${evt.id}/`,
+          );
+        }
+      }
+        } catch {
       // un groupe indisponible ne bloque pas l'agenda
     }
   }
