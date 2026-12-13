@@ -245,7 +245,7 @@ async function publier(salon, embed, components, memo) {
     }
   }
   const message = await salon.send({ embeds: [embed], components });
-  await message.pin().catch(() => {}); // agenda épinglé automatiquement à chaque (re)post
+  await message.pin().catch((e) => console.error(`Épinglage agenda échoué : ${e.message}`)); // épinglé automatiquement à chaque (re)post
   memo.messageId = message.id;
   memo.dernierRendu = cleRendu;
   return true;
