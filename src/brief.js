@@ -59,6 +59,23 @@ async function evenementsDeLaSemaine() {
           evenements.push({ groupe: groupe.nom, evt });
         }
       }
+    try {
+      // Événements rejoints par le groupe (non co-organisateur) — ex. action à Revel
+      const repR = await fetch(
+        `https://actionpopulaire.fr/api/groupes/${groupe.id}/evenements-rejoints/`,
+        { headers: { ...HEADERS, Accept: 'application/json' } },
+      );
+      if (repR.ok) {
+        for (const evt of await repR.json()) {
+          if (vus.has(evt.id)) continue;
+          const debut = new Date(evt.startTime).getTime();
+          if (debut >= maintenant && debut <= dans7j) {
+            vus.add(evt.id);
+            evenements.push({ groupe: `👥 ${groupe.nom} (rejoint)`, evt });
+          }
+        }
+      }
+    } catch {}
     } catch {
       // un groupe indisponible ne bloque pas le brief
     }

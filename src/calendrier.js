@@ -88,7 +88,24 @@ async function collecterEvenements(cleCible) {
           `https://actionpopulaire.fr/evenements/${evt.id}/`,
         );
       }
-    } catch {
+      // Événements rejoints par le groupe (non co-organisateur)
+      const repR = await fetch(
+        `https://actionpopulaire.fr/api/groupes/${groupe.id}/evenements-rejoints/`,
+        { headers: HEADERS },
+      );
+      if (repR.ok) {
+        for (const evt of await repR.json()) {
+          ajouter(
+            evt.id,
+            evt.name,
+            evt.startTime,
+            'ap',
+            evt.location?.shortAddress || evt.location?.name,
+            `https://actionpopulaire.fr/evenements/${evt.id}/`,
+          );
+        }
+      }
+        } catch {
       // un groupe indisponible ne bloque pas l'agenda
     }
   }
@@ -218,15 +235,13 @@ async function synchroniserEvenementsNatifs(guild, evenements, memo) {
 
 async function publier(salon, embed, components, memo) {
   const cleRendu = JSON.stringify({ t: embed.data.title, d: embed.data.description, f: embed.data.fields });
+  if (memo.messageId && memo.dernierRendu === cleRendu) return false; // rien de neuf → on garde le post
   if (memo.messageId) {
     try {
-      const message = await salon.messages.fetch(memo.messageId);
-      if (memo.dernierRendu === cleRendu) return false; // rien de neuf
-      await message.edit({ embeds: [embed], components });
-      memo.dernierRendu = cleRendu;
-      return true;
+      const ancien = await salon.messages.fetch(memo.messageId);
+      await ancien.delete(); // chaque nouvel événement → l'ancien post est remplacé par le nouveau
     } catch {
-      // message supprimé → on reposte ci-dessous
+      // déjà supprimé → on reposte
     }
   }
   const message = await salon.send({ embeds: [embed], components });
@@ -305,9 +320,9 @@ function installerCalendrier(client) {
     }
   });
 
-  const timer = setInterval(verifier, 60 * 60 * 1000);
+  const timer = setInterval(verifier, 5 * 60 * 1000); // toutes les 5 min : nouvel événement = repost immédiat
   verifier();
-  console.log(`Agenda calendrier interactif actif (mise à jour horaire, salon ${salonId}).`);
+  console.log(`Agenda calendrier interactif actif (vérification toutes les 5 min, salon ${salonId}).`);
   return () => clearInterval(timer);
 }
 

@@ -54,6 +54,16 @@ function installerRappelsAp(client) {
       }
     }
     try {
+      // Événements rejoints par le groupe (non co-organisateur)
+      const r2 = await fetch(
+        `https://actionpopulaire.fr/api/groupes/${groupe.id}/evenements-rejoints/`,
+        { headers: HEADERS },
+      );
+      if (r2.ok) {
+        for (const evt of await r2.json()) candidats.push({ groupeNom: `👥 ${groupe.nom} (rejoint)`, evt });
+      }
+    } catch {}
+    try {
       const manuelles = JSON.parse(fs.readFileSync(FICHIER_MANUELLES, 'utf8'));
       for (const [id, f] of Object.entries(manuelles)) {
         candidats.push({
