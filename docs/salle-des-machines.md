@@ -16,7 +16,7 @@ Chaque bloc ci-dessous est un message prêt à coller dans le salon, puis à ép
 /meeting — publie une fiche événement dans #meetings avec boutons d'inscription
   options : titre, date (JJ/MM/AAAA HH:MM), lieu, ville, venir (comment s'y rendre), lien, details, image
 /fiche-ap lien — crée une fiche événement dans #agenda depuis un lien Action Populaire
-  (événements membres, hors-groupes… ; option salon pour une autre destination)
+  (événements membres, hors-groupes… ; options salon pour une autre destination et lieu pour préciser le lieu)
 /compte-ap — voir/gérer le lien entre son compte Discord et Action Populaire
   (bouton « 🔗 Lier mon compte AP » aussi présent sous chaque fiche AP)
 /formation titre date lien-zoom [description] [salon] — publie une fiche formation en ligne
