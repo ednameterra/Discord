@@ -168,13 +168,14 @@ function construireEmbed(evenements, cle) {
   const ligne = (e) => `${emojiPour(e)} **${e.name}** — <t:${Math.floor(e.debut / 1000)}:D>${e.lieu ? ` · ${e.lieu}` : ''}`;
   if (aVenir.length > 0) {
     embed.addFields({
-      name: `📅 À venir (${aVenir.length})`,
+      name: `## 📅 À venir (${aVenir.length})`,
       value: aVenir.slice(0, 10).map(ligne).join('\n').slice(0, 1024),
     });
   }
   if (passes.length > 0) {
+    embed.addFields({ name: '\u200b', value: '\u200b' }); // espace visuel entre les sections
     embed.addFields({
-      name: `🕘 Passés (${passes.length})`,
+      name: `## 🕘 Passés (${passes.length})`,
       value: passes.slice(-10).reverse().map(ligne).join('\n').slice(0, 1024),
     });
   }
