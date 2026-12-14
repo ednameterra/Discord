@@ -50,6 +50,20 @@ function installerRelaisAp(client) {
     } catch {}
   }
 
+
+  const FICHIER_HISTORIQUE = path.join('data', 'ap-historique.json');
+  // Archive des événements passés (utile au brief hebdo) : on garde id + titre + début.
+  function archiverHistorique(id, fiche) {
+    try {
+      let hist = [];
+      try { hist = JSON.parse(fs.readFileSync(FICHIER_HISTORIQUE, 'utf8')); } catch {}
+      if (!Array.isArray(hist)) hist = [];
+      if (hist.some((h) => h.id === id)) return;
+      hist.push({ id, titre: String(fiche.titre || '').slice(0, 200), debut: fiche.debut });
+      fs.mkdirSync('data', { recursive: true });
+      fs.writeFileSync(FICHIER_HISTORIQUE, JSON.stringify(hist.slice(-200), null, 2));
+    } catch {}
+  }
   function salonPour(guild, groupe) {
     const id = (groupe.salonIdEnv && process.env[groupe.salonIdEnv]) || salonId;
     const salon = guild.channels.cache.get(id);
@@ -154,7 +168,8 @@ function installerRelaisAp(client) {
       for (const [id, fiche] of Object.entries(publies)) {
         if (actuels.has(id)) continue; // toujours actif
         if (!fiche.debut || fiche.debut <= maintenant) {
-          // événement passé ou inconnu : fiches conservées, on purge juste le registre
+          // événement passé : on l'archive pour le brief hebdo, on purge le registre (la fiche Discord reste)
+          if (fiche.debut) archiverHistorique(id, fiche);
           delete publies[id];
           continue;
         }

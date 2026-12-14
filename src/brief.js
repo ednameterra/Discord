@@ -37,11 +37,26 @@ function sauverMemo(memo) {
   fs.writeFileSync(FICHIER_MEMOIRE, JSON.stringify(memo, null, 2));
 }
 
-async function evenementsDeLaSemaine() {
+// Fenêtre glissante : 7 jours à venir + 7 derniers jours.
+// Le brief sépare ainsi les événements à venir des événements passés.
+async function evenementsFenetre() {
   const maintenant = Date.now();
   const dans7j = maintenant + 7 * 24 * 60 * 60 * 1000;
-  const evenements = [];
+  const ilY7j = maintenant - 7 * 24 * 60 * 60 * 1000;
+  const aVenir = [];
+  const passes = [];
   const vus = new Set(); // un événement co-organisé apparaît dans chaque flux : une seule ligne
+
+  function classer(id, groupe, evt, debut) {
+    if (vus.has(id)) return;
+    if (debut >= maintenant && debut <= dans7j) {
+      vus.add(id);
+      aVenir.push({ groupe, evt });
+    } else if (debut >= ilY7j && debut < maintenant) {
+      vus.add(id);
+      passes.push({ groupe, evt });
+    }
+  }
 
   for (const groupe of GROUPES) {
     try {
@@ -52,13 +67,11 @@ async function evenementsDeLaSemaine() {
       if (!reponse.ok) continue;
       const liste = await reponse.json();
       for (const evt of liste) {
-        if (vus.has(evt.id)) continue;
-        const debut = new Date(evt.startTime).getTime();
-        if (debut >= maintenant && debut <= dans7j) {
-          vus.add(evt.id);
-          evenements.push({ groupe: groupe.nom, evt });
-        }
+        classer(evt.id, groupe.nom, evt, new Date(evt.startTime).getTime());
       }
+    } catch {
+      // un groupe indisponible ne bloque pas le brief
+    }
     try {
       // Événements rejoints par le groupe (non co-organisateur) — ex. action à Revel
       const repR = await fetch(
@@ -67,18 +80,10 @@ async function evenementsDeLaSemaine() {
       );
       if (repR.ok) {
         for (const evt of await repR.json()) {
-          if (vus.has(evt.id)) continue;
-          const debut = new Date(evt.startTime).getTime();
-          if (debut >= maintenant && debut <= dans7j) {
-            vus.add(evt.id);
-            evenements.push({ groupe: `👥 ${groupe.nom} (rejoint)`, evt });
-          }
+          classer(evt.id, `👥 ${groupe.nom} (rejoint)`, evt, new Date(evt.startTime).getTime());
         }
       }
     } catch {}
-    } catch {
-      // un groupe indisponible ne bloque pas le brief
-    }
   }
 
   // Fiches créées manuellement (/fiche-ap) : l'événement peut ne pas être dans les
@@ -86,12 +91,7 @@ async function evenementsDeLaSemaine() {
   try {
     const manuelles = JSON.parse(fs.readFileSync(path.join('data', 'ap-fiches-manuelles.json'), 'utf8'));
     for (const [id, f] of Object.entries(manuelles)) {
-      if (vus.has(id)) continue;
-      const debut = Number(f.debut);
-      if (debut >= maintenant && debut <= dans7j) {
-        vus.add(id);
-        evenements.push({ groupe: '📌 fiche manuelle', evt: { id, name: f.titre, startTime: new Date(debut).toISOString(), location: null } });
-      }
+      classer(id, '📌 fiche manuelle', { id, name: f.titre, startTime: new Date(Number(f.debut)).toISOString(), location: null }, Number(f.debut));
     }
   } catch {}
 
@@ -99,19 +99,22 @@ async function evenementsDeLaSemaine() {
   try {
     const formations = JSON.parse(fs.readFileSync(path.join('data', 'formations.json'), 'utf8'));
     for (const [id, f] of Object.entries(formations)) {
-      if (vus.has(id)) continue;
-      const debut = Number(f.debut);
-      if (debut >= maintenant && debut <= dans7j) {
-        vus.add(id);
-        evenements.push({ groupe: '🎓 formation', evt: { id, name: f.titre, startTime: new Date(debut).toISOString(), location: { name: 'En ligne' } } });
-      }
+      classer(id, '🎓 formation', { id, name: f.titre, startTime: new Date(Number(f.debut)).toISOString(), location: { name: 'En ligne' } }, Number(f.debut));
     }
   } catch {}
 
-  evenements.sort((a, b) => new Date(a.evt.startTime) - new Date(b.evt.startTime));
-  return evenements;
-}
+  // Historique des fiches AP publiées par le relais puis passées (archivées par relais-ap)
+  try {
+    const hist = JSON.parse(fs.readFileSync(path.join('data', 'ap-historique.json'), 'utf8'));
+    for (const h of hist) {
+      classer(h.id, '📌 fiche AP', { id: h.id, name: h.titre, startTime: new Date(Number(h.debut)).toISOString(), location: null }, Number(h.debut));
+    }
+  } catch {}
 
+  aVenir.sort((a, b) => new Date(a.evt.startTime) - new Date(b.evt.startTime));
+  passes.sort((a, b) => new Date(b.evt.startTime) - new Date(a.evt.startTime)); // plus récent d'abord
+  return { aVenir, passes };
+}
 function compterInscrits(evenementId) {
   try {
     const rsvp = JSON.parse(fs.readFileSync(path.join('data', 'rsvp.json'), 'utf8'));
@@ -163,18 +166,20 @@ function installerBrief(client) {
       .setTimestamp()
       .setFooter({ text: 'LFI Lab — résumé automatique' });
 
-    const evenements = await evenementsDeLaSemaine();
-    if (evenements.length > 0) {
-      const lignes = evenements.slice(0, 10).map(({ groupe, evt }) => {
-        const debut = Math.floor(new Date(evt.startTime).getTime() / 1000);
-        const lieu = evt.location?.name || evt.location?.shortAddress || '';
-        return `- **${evt.name}** — <t:${debut}:F>\n  *${groupe}${lieu ? ` · ${lieu}` : ''} · ${compterInscrits(evt.id)}*`;
-      });
-      embed.addFields({ name: `📅 Cette semaine (${evenements.length} événement${evenements.length > 1 ? 's' : ''})`, value: lignes.join('\n').slice(0, 1024) });
+    const { aVenir, passes } = await evenementsFenetre();
+    const ligneEvt = ({ groupe, evt }) => {
+      const debut = Math.floor(new Date(evt.startTime).getTime() / 1000);
+      const lieu = evt.location?.name || evt.location?.shortAddress || '';
+      return `- **${evt.name}** — <t:${debut}:F>\n  *${groupe}${lieu ? ` · ${lieu}` : ''} · ${compterInscrits(evt.id)}*`;
+    };
+    if (aVenir.length > 0) {
+      embed.addFields({ name: `📅 À venir (7 jours) — ${aVenir.length} événement${aVenir.length > 1 ? 's' : ''}`, value: aVenir.slice(0, 10).map(ligneEvt).join('\n').slice(0, 1024) });
     } else {
-      embed.addFields({ name: '📅 Cette semaine', value: 'Aucun événement déclaré — c’est le moment d’en imaginer un !' });
+      embed.addFields({ name: '📅 À venir (7 jours)', value: 'Aucun événement déclaré — c’est le moment d’en imaginer un !' });
     }
-
+    if (passes.length > 0) {
+      embed.addFields({ name: `🕘 Passés (7 derniers jours) — ${passes.length} événement${passes.length > 1 ? 's' : ''}`, value: passes.slice(0, 10).map(ligneEvt).join('\n').slice(0, 1024) });
+    }
     const article = await dernierArticle();
     if (article) {
       embed.addFields({
