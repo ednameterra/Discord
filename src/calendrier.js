@@ -161,14 +161,21 @@ function construireEmbed(evenements, cle) {
     .setFooter({ text: '◀ ▶ changent de mois · menu déroulant = événements d’un jour · rappels J-1 @here automatiques' })
     .setTimestamp();
 
-  const duMois = evenements.slice(0, 10);
-  if (duMois.length > 0) {
+  // Liste du mois séparée en deux sections : à venir d'abord, passés ensuite, avec le lieu.
+  const maintenant = Date.now();
+  const aVenir = evenements.filter((e) => e.debut > maintenant);
+  const passes = evenements.filter((e) => e.debut <= maintenant);
+  const ligne = (e) => `${emojiPour(e)} **${e.name}** — <t:${Math.floor(e.debut / 1000)}:D>${e.lieu ? ` · ${e.lieu}` : ''}`;
+  if (aVenir.length > 0) {
     embed.addFields({
-      name: `Événements du mois (${evenements.length})`,
-      value: duMois
-        .map((e) => `${emojiPour(e)} **${e.name}** — <t:${Math.floor(e.debut / 1000)}:D>${e.lieu ? ` · ${e.lieu}` : ''}`)
-        .join('\n')
-        .slice(0, 1024),
+      name: `📅 À venir (${aVenir.length})`,
+      value: aVenir.slice(0, 10).map(ligne).join('\n').slice(0, 1024),
+    });
+  }
+  if (passes.length > 0) {
+    embed.addFields({
+      name: `🕘 Passés (${passes.length})`,
+      value: passes.slice(-10).reverse().map(ligne).join('\n').slice(0, 1024),
     });
   }
   return embed;
