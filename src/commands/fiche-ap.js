@@ -89,6 +89,9 @@ module.exports = {
     .addChannelOption((o) =>
       o.setName('salon')
         .setDescription('Salon de destination (défaut : #agenda, l’agenda de la circo)'))
+    .addStringOption((o) =>
+      o.setName('lieu')
+        .setDescription('Lieu précis (optionnel — écrase le lieu détecté sur AP)'))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles),
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -121,7 +124,8 @@ module.exports = {
 
     const debut = new Date(evenement.startTime).getTime();
     const fin = new Date(evenement.endTime).getTime();
-    const lieu = evenement.location?.shortAddress || evenement.location?.name || 'Lieu à préciser';
+    const lieuOption = interaction.options.getString('lieu');
+    const lieu = lieuOption || evenement.location?.shortAddress || evenement.location?.name || 'Lieu à préciser';
 
     const embed = new EmbedBuilder()
       .setColor(0xe02b2b)
@@ -176,6 +180,7 @@ module.exports = {
         titre: String(evenement.name || '').slice(0, 200),
         debut,
         fin,
+        lieu: lieuOption || evenement.location?.shortAddress || evenement.location?.name || null,
       };
       fs.mkdirSync('data', { recursive: true });
       fs.writeFileSync(FICHIER, JSON.stringify(fiches, null, 2));
