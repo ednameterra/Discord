@@ -91,7 +91,7 @@ async function evenementsFenetre() {
   try {
     const manuelles = JSON.parse(fs.readFileSync(path.join('data', 'ap-fiches-manuelles.json'), 'utf8'));
     for (const [id, f] of Object.entries(manuelles)) {
-      classer(id, '📌 fiche manuelle', { id, name: f.titre, startTime: new Date(Number(f.debut)).toISOString(), location: null }, Number(f.debut));
+      classer(id, '📌 fiche manuelle', { id, name: f.titre, startTime: new Date(Number(f.debut)).toISOString(), location: f.lieu ? { name: String(f.lieu).slice(0, 200) } : null }, Number(f.debut));
     }
   } catch {}
 
