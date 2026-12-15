@@ -44,7 +44,10 @@ function installerRappelsFormations(client) {
     return () => {};
   }
 
+  let enCours = false;
   async function verifier() {
+    if (enCours) return; // deux exécutions simultanées = double rappel
+    enCours = true;
     const memo = chargerMemo();
     const formations = chargerFormations();
     let nouvelles = 0;
@@ -76,12 +79,13 @@ function installerRappelsFormations(client) {
 
         await salon.send({ content: '@here', embeds: [embed] }).catch(() => {});
         memo.push(id);
+        sauvegarderMemo(memo); // save immédiate : un kill après l'envoi ne doit pas renvoyer le rappel
         nouvelles += 1;
       }
     }
 
+    enCours = false;
     if (nouvelles > 0) {
-      sauvegarderMemo(memo);
       console.log(`Rappels J-1 formations : ${nouvelles} envoyé(s).`);
     }
   }
