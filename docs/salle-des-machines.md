@@ -61,6 +61,7 @@ Pour les personnes qui galèrent à s'inscrire : lien vers le guide d'inscriptio
   de moindre privilège. Pas d'Administrateur.
 • Audit régulier : lancer /permissions environ une fois par mois et vérifier le fichier joint.
 • Données personnelles : email, n° de téléphone et noms listés (data/donnees-sensibles.json sur le serveur) sont supprimés dans tous les salons SAUF #logs et la catégorie 🛡️ MÉDIATION — pour protéger les membres face aux campagnes de haine.
+• Rétention (CNIL) : les traces de censure dans #logs sont automatiquement supprimées après 90 jours ; data/donnees-sensibles.json est créé en permissions 600 ; la règle « pas de données perso hors salons modo » doit aussi figurer dans les règles publiques du serveur (salon d'accueil).
 • Modération automatique : le bot supprime les messages insultants (liste dans data/mots-interdits.json sur le serveur —
   éditer le fichier puis redémarrer pour ajuster, sans redéployer), trace dans #logs, et alerte ici après 3 messages censurés.
 ```
