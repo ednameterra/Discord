@@ -51,6 +51,7 @@ function chargerDonneesSensibles() {
     try {
       if (!fs.existsSync('data')) fs.mkdirSync('data');
       fs.writeFileSync(FICHIER_DONNEES, JSON.stringify([], null, 2));
+      try { fs.chmodSync(FICHIER_DONNEES, 0o600); } catch {} // données perso : accès restreint (CNIL)
     } catch {}
     return [];
   }
@@ -279,8 +280,32 @@ function installerModeration(client) {
     }
   });
 
+  // Rétention (CNIL) : les traces de censure dans #logs sont supprimées après 90 jours.
+  const RETENTION_CENSURE_MS = 90 * 24 * 60 * 60 * 1000;
+  async function purgerTracesAnciennes() {
+    const guild = client.guilds.cache.first();
+    const salonLogs = guild && trouverSalonLogs(guild);
+    if (!salonLogs?.isTextBased()) return;
+    try {
+      const limite = Date.now() - RETENTION_CENSURE_MS;
+      let avant = null;
+      for (let i = 0; i < 20; i++) {
+        const msgs = await salonLogs.messages.fetch({ limit: 100, before: avant });
+        if (msgs.size === 0) break;
+        avant = msgs.last()?.id;
+        for (const m of msgs.values()) {
+          const estTrace = m.author.id === client.user.id
+            && m.embeds[0]?.title === '⚠️ Message censuré';
+          if (estTrace && m.createdTimestamp < limite) await m.delete().catch(() => {});
+        }
+      }
+    } catch {}
+  }
+  const timerPurge = setInterval(purgerTracesAnciennes, 24 * 60 * 60 * 1000);
+  purgerTracesAnciennes();
+  process.on('SIGTERM', () => clearInterval(timerPurge));
   console.log(
-    `Modération active (${mots.length} mots interdits, liste modifiable dans ${FICHIER_MOTS} ; + majuscules, spam et données personnelles hors salons modo).`,
+    `Modération active (${mots.length} mots interdits, liste modifiable dans ${FICHIER_MOTS} ; + majuscules, spam, données perso hors salons modo, rétention traces 90 j).`,
   );
 }
 
