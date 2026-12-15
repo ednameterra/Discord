@@ -8,7 +8,7 @@ const SALONS_PROTEGES = new Set(['logs', 'securite', 'mediation', 'salle-des-mac
 function estAutorise(interaction) {
   if (interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild)) return true;
   return interaction.member.roles.cache.some(
-    (r) => r.name === 'Modérateurice' || r.name === 'Référent·e',
+    (r) => r.name === 'Modérateurice',
   );
 }
 
@@ -22,7 +22,7 @@ module.exports = {
         .setRequired(false)),
   async execute(interaction) {
     if (!estAutorise(interaction)) {
-      await interaction.reply({ content: 'Commande réservée aux modérateurices et référent·es.', flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: 'Commande réservée aux modérateurices.', flags: MessageFlags.Ephemeral });
       return;
     }
     const motif = interaction.options.getString('motif') || 'non précisé';

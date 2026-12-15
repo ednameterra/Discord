@@ -114,3 +114,5 @@ Pour un déploiement : contacter ed, qui suivra cette procédure :—
 • Le port 8787 doit être joignable depuis actionpopulaire.fr (pare-feu ; reverse proxy HTTPS recommandé pour la redirect URI).
 • Activation en attente de l'enregistrement de l'app OAuth côté pôle outils numériques.
 ```
+
+> Note sécurité : /lock et /unlock sont réservées au rôle Modérateurice (les référent·es ne peuvent plus les lancer).

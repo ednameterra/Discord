@@ -5,7 +5,7 @@ const { alerteSecurite, enregistrerIncident } = require('../securite');
 function estAutorise(interaction) {
   if (interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild)) return true;
   return interaction.member.roles.cache.some(
-    (r) => r.name === 'Modérateurice' || r.name === 'Référent·e',
+    (r) => r.name === 'Modérateurice',
   );
 }
 
@@ -15,7 +15,7 @@ module.exports = {
     .setDescription('🔓 Rouvre le serveur après un verrouillage d’urgence (/lock)'),
   async execute(interaction) {
     if (!estAutorise(interaction)) {
-      await interaction.reply({ content: 'Commande réservée aux modérateurices et référent·es.', flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: 'Commande réservée aux modérateurices.', flags: MessageFlags.Ephemeral });
       return;
     }
     await interaction.deferReply();
