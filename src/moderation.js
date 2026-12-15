@@ -37,6 +37,41 @@ const DOMAINES_AUTORISES = [
   'ednameterra.github.io', 'discord.gg', 'discord.com', 'github.com',
 ];
 
+// Données personnelles : jamais d'email / téléphone / nom listé hors salons de modération
+// (campagne anti-LFI de groupuscules d'extrême droite → protection des membres).
+const FICHIER_DONNEES = path.join('data', 'donnees-sensibles.json');
+const REGEX_EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+const REGEX_TEL_FR = /(?:\+33\s?|0)[1-9](?:[\s.\-]?\d{2}){4}/;
+
+function chargerDonneesSensibles() {
+  try {
+    const liste = JSON.parse(fs.readFileSync(FICHIER_DONNEES, 'utf8'));
+    return Array.isArray(liste) ? liste : [];
+  } catch {
+    try {
+      if (!fs.existsSync('data')) fs.mkdirSync('data');
+      fs.writeFileSync(FICHIER_DONNEES, JSON.stringify([], null, 2));
+    } catch {}
+    return [];
+  }
+}
+
+// Salon de modération = #logs (LOG_CHANNEL_ID) ou catégorie MÉDIATION/MODÉRATION
+function estSalonModo(salon) {
+  if (salon.id === process.env.LOG_CHANNEL_ID) return true;
+  return /MÉDIATION|MODÉRATION|MEDIATION|MODERATION/i.test(salon.parent?.name || '');
+}
+
+function detecterDonneePerso(texte, liste) {
+  if (REGEX_EMAIL.test(texte)) return 'adresse email';
+  if (REGEX_TEL_FR.test(texte)) return 'numéro de téléphone';
+  const n = normaliser(texte).replace(/ /g, '');
+  const hit = liste.find((d) => {
+    const cible = normaliser(d).replace(/ /g, '');
+    return cible.length >= 2 && n.includes(cible);
+  });
+  return hit ? `nom listé (||${hit}||)` : null;
+}
 function lienInterdit(texte) {
   const urls = (texte || '').match(/https?:\/\/[^\s<>]+/gi) || [];
   return urls.find((u) => {
@@ -121,6 +156,7 @@ function sauvegarderAvertissements(memo) {
 
 function installerModeration(client) {
   const mots = chargerMots();
+  const donneesSensibles = chargerDonneesSensibles();
   const dernierMessages = new Map(); // auteurId → [{ contenu, moment }]
 
   async function censurer(message, motif, rappelTexte) {
@@ -188,6 +224,18 @@ function installerModeration(client) {
       }
     }
 
+    // 0b. Données personnelles (email, téléphone, nom listé) — interdit hors salons de modération
+    if (!estSalonModo(message.channel)) {
+      const donnee = detecterDonneePerso(contenu, donneesSensibles);
+      if (donnee) {
+        await censurer(
+          message,
+          `donnée personnelle : ${donnee} — interdite hors salons de modération`,
+          `🔒 <@${message.author.id}>, merci de ne pas diffuser d'email, de n° de téléphone ou de nom complet ici — les infos personnelles se traitent en privé ou avec les modérateurices 🙏`,
+        );
+        return;
+      }
+    }
     // 1. Insultes et termes haineux
     const detecte = detecter(contenu, mots);
     if (detecte) {
@@ -232,8 +280,8 @@ function installerModeration(client) {
   });
 
   console.log(
-    `Modération active (${mots.length} mots interdits, liste modifiable dans ${FICHIER_MOTS} ; + majuscules et spam).`,
+    `Modération active (${mots.length} mots interdits, liste modifiable dans ${FICHIER_MOTS} ; + majuscules, spam et données personnelles hors salons modo).`,
   );
 }
 
-module.exports = { installerModeration, detecter, normaliser, chargerMots, estHurlant };
+module.exports = { installerModeration, detecter, normaliser, chargerMots, estHurlant, detecterDonneePerso, estSalonModo };
