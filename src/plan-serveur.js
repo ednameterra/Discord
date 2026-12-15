@@ -90,6 +90,7 @@ module.exports = {
       acces: ['Modérateurice'],
       salons: [
         { nom: 'mediation', sujet: 'Gestion des conflits et des situations tendues — accès restreint' },
+        { nom: 'securite', sujet: 'Alertes incidents sécurité (doxxing, infiltration, raid) — accès restreint', prive: true, acces: ['Modérateurice', 'Référent·e'] },
         { nom: 'logs', sujet: 'Journal du bot : arrivées et départs des membres — accès restreint', prive: true, acces: ['Modérateurice'] },
         { nom: 'salle-des-machines', sujet: 'Salle des machines — commandes du bot et procédures du labo' },
       ],
