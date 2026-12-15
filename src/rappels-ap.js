@@ -33,7 +33,10 @@ function installerRappelsAp(client) {
     return () => {};
   }
 
+  let enCours = false;
   async function verifier() {
+    if (enCours) return; // deux exécutions simultanées = double rappel
+    enCours = true;
     const memoire = chargerMem();
     let nouvelles = 0;
 
@@ -108,13 +111,14 @@ function installerRappelsAp(client) {
         if (salon) {
           await salon.send({ content: '@here', embeds: [embed] }).catch(() => {});
           memoire.push(evt.id);
+          sauvegarderMemo(memoire); // save immédiate : un kill après l'envoi ne doit pas renvoyer le rappel
           nouvelles += 1;
         }
       }
     }
 
+    enCours = false;
     if (nouvelles > 0) {
-      sauvegarderMemo(memoire);
       console.log(`Rappels J-1 : ${nouvelles} envoyé(s).`);
     }
   }
