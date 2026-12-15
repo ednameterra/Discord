@@ -60,6 +60,7 @@ Pour les personnes qui galèrent à s'inscrire : lien vers le guide d'inscriptio
 • Les modérateurices ont : Gérer les rôles + Gérer les messages — c'est tout, par principe
   de moindre privilège. Pas d'Administrateur.
 • Audit régulier : lancer /permissions environ une fois par mois et vérifier le fichier joint.
+• Données personnelles : email, n° de téléphone et noms listés (data/donnees-sensibles.json sur le serveur) sont supprimés dans tous les salons SAUF #logs et la catégorie 🛡️ MÉDIATION — pour protéger les membres face aux campagnes de haine.
 • Modération automatique : le bot supprime les messages insultants (liste dans data/mots-interdits.json sur le serveur —
   éditer le fichier puis redémarrer pour ajuster, sans redéployer), trace dans #logs, et alerte ici après 3 messages censurés.
 ```
