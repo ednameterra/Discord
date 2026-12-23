@@ -54,6 +54,21 @@ const REPERES = [
   { ts: tsParis(2027, 7, 2), label: '⚖ au plus tard le 02/07/2027 : dépôt du compte de campagne' },
 ];
 
+
+// Liens officiels utiles (issus de la synthèse des travaux de groupes)
+const LIENS = [
+  ['Dossier présidentielle 2027 (info.gouv.fr)', 'https://www.info.gouv.fr'],
+  ['Journal officiel / JORF', 'https://www.journal-officiel.gouv.fr'],
+  ['Légifrance (Code électoral, art. L.51, L.50, R.39, L.581-13)', 'https://www.legifrance.gouv.fr'],
+  ['Règles des parrainages (DILA)', 'https://www.dila.gouv.fr'],
+  ['Service-public — présidentielle, procurations, listes électorales', 'https://www.service-public.fr'],
+  ['Conseil constitutionnel (liste des candidatures)', 'https://www.conseil-constitutionnel.fr'],
+  ['Résultats officiels (ministère de l’Intérieur)', 'https://resultats.elections.interieur.gouv.fr'],
+  ['Situation électorale (téléservice)', 'https://www.elections.interieur.gouv.fr'],
+  ['Arcom — campagne officielle, temps de parole', 'https://www.arcom.fr'],
+  ['Vote par procuration', 'https://maprocuration.gouv.fr'],
+  ['Compte de campagne (CNCCFP)', 'https://cnccfp.fr'],
+];
 function periodeActuelle(maintenant) {
   return PERIODES.find((p) => maintenant >= p.debut && maintenant < p.fin) || null;
 }
@@ -81,6 +96,7 @@ function embedRecap() {
     .addFields(
       { name: 'Les 6 périodes', value: lignesPeriodes().join('\n').slice(0, 1024) },
       { name: '⚖ Repères légaux', value: lignesRepères().join('\n').slice(0, 1024) },
+      { name: '🔗 Liens utiles', value: LIENS.map(([n, u]) => `- [${n}](${u})`).join('\n').slice(0, 1024) },
     )
     .setFooter({ text: 'Rappels automatiques J-7 / J-1 / jour J dans ce salon — /planning pour réafficher' })
     .setTimestamp();
@@ -110,6 +126,8 @@ function texteRecapWhatsApp(maintenant) {
     periode ? `Période en cours : ${periode.cle} — ${periode.nom}` : 'Hors période de campagne',
     'Repères cette semaine :',
     ...(repères.length ? repères.map((j) => `- ${j.label}`) : ['(aucun repère cette semaine)']),
+    '',
+    'Liens : info.gouv.fr · service-public.fr · elections.interieur.gouv.fr · conseil-constitutionnel.fr · arcom.fr · cnccfp.fr · legifrance.gouv.fr',
     '',
     '→ à copier-coller dans la boucle WhatsApp',
   ].join('\n').slice(0, 2000);
