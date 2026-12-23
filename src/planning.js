@@ -164,6 +164,7 @@ function installerPlanning(client) {
             if (salon) await salon.send({ content: offset === 1 ? '@here' : undefined, embeds: [new EmbedBuilder()
               .setColor(0xe02b2b)
               .setTitle(`⏳ J-${offset} — ${j.label}`)
+              .setDescription(offset === 1 ? `📋 Pour WhatsApp :\n\`Rappel campagne — demain : ${j.label.replace(/^[⚖🗳] /, '')}\`` : undefined)
               .setTimestamp()] }).catch(() => {});
           }
         }
@@ -174,6 +175,7 @@ function installerPlanning(client) {
           if (salon) await salon.send({ content: '@here', embeds: [new EmbedBuilder()
             .setColor(0xe02b2b)
             .setTitle(`🚨 AUJOURD’HUI — ${j.label}`)
+            .setDescription(`📋 Pour WhatsApp :\n\`Aujourd’hui : ${j.label.replace(/^[⚖🗳] /, '')}\``)
             .setTimestamp()] }).catch(() => {});
         }
       }
