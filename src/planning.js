@@ -38,7 +38,7 @@ const PERIODES = [
   { cle: 'P6', nom: 'Entre-deux-tours et second tour', debut: tsParis(2027, 4, 19), fin: tsParis(2027, 5, 3, 0, 0) },
 ];
 
-const JALONS = [
+const REPERES = [
   { ts: tsParis(2027, 2, 7), label: '⚖ au plus tard le 07/02/2027 : décret de convocation + ouverture de la collecte des parrainages' },
   { ts: tsParis(2027, 3, 12, 18, 0), label: '⚖ 12/03/2027 à 18h : clôture des parrainages (500 présentations)' },
   { ts: tsParis(2027, 3, 12, 23, 59), label: '⚖ 12/03/2027 : date limite d’inscription sur les listes électorales (sauf cas particuliers)' },
@@ -69,8 +69,8 @@ function sauverMemo(m) {
 function lignesPeriodes() {
   return PERIODES.map((p) => `- **${p.cle} — ${p.nom}** : du ${DATE_FR.format(new Date(p.debut))} au ${DATE_FR.format(new Date(p.fin - JOUR))}`);
 }
-function lignesJalons() {
-  return JALONS.map((j) => `- ${j.label}`);
+function lignesRepères() {
+  return REPERES.map((j) => `- ${j.label}`);
 }
 
 function embedRecap() {
@@ -80,7 +80,7 @@ function embedRecap() {
     .setDescription('Premier tour : dimanche 18/04/2027 · Second tour : dimanche 02/05/2027')
     .addFields(
       { name: 'Les 6 périodes', value: lignesPeriodes().join('\n').slice(0, 1024) },
-      { name: '⚖ Jalons légaux', value: lignesJalons().join('\n').slice(0, 1024) },
+      { name: '⚖ Repères légaux', value: lignesRepères().join('\n').slice(0, 1024) },
     )
     .setFooter({ text: 'Rappels automatiques J-7 / J-1 / jour J dans ce salon — /planning pour réafficher' })
     .setTimestamp();
@@ -104,12 +104,12 @@ async function posterRecap(client) {
 function texteRecapWhatsApp(maintenant) {
   const periode = periodeActuelle(maintenant);
   const dans7j = maintenant + 7 * JOUR;
-  const jalons = JALONS.filter((j) => j.ts >= maintenant && j.ts <= dans7j);
+  const repères = REPERES.filter((j) => j.ts >= maintenant && j.ts <= dans7j);
   return [
     `📋 RÉCAP CAMPAGNE — semaine du ${DATE_FR.format(new Date(maintenant))}`,
     periode ? `Période en cours : ${periode.cle} — ${periode.nom}` : 'Hors période de campagne',
-    'Jalons cette semaine :',
-    ...(jalons.length ? jalons.map((j) => `- ${j.label}`) : ['(aucun jalon cette semaine)']),
+    'Repères cette semaine :',
+    ...(repères.length ? repères.map((j) => `- ${j.label}`) : ['(aucun repère cette semaine)']),
     '',
     '→ à copier-coller dans la boucle WhatsApp',
   ].join('\n').slice(0, 2000);
@@ -154,8 +154,8 @@ function installerPlanning(client) {
         }
       }
 
-      // rappels jalons J-7 / J-1 / jour J
-      for (const j of JALONS) {
+      // rappels repères J-7 / J-1 / jour J
+      for (const j of REPERES) {
         for (const offset of [7, 1]) {
           const key = `${j.ts}|j${offset}`;
           if (maintenant >= j.ts - offset * JOUR && maintenant < j.ts - (offset - 1) * JOUR && !memo.vus[key]) {
@@ -199,7 +199,7 @@ function installerPlanning(client) {
 
   const timer = setInterval(verifier, 60 * 60 * 1000);
   verifier();
-  console.log(`Planning campagne actif (6 périodes, ${JALONS.length} jalons légaux, rappels J-7/J-1/J, récap hebdo lundi 9h, salon ${salonId}).`);
+  console.log(`Planning campagne actif (6 périodes, ${REPERES.length} repères légaux, rappels J-7/J-1/J, récap hebdo lundi 9h, salon ${salonId}).`);
   return () => clearInterval(timer);
 }
 
