@@ -77,6 +77,9 @@ function installerRelaisAp(client) {
     const lieu = evenement.location?.shortAddress || evenement.location?.name || 'Lieu à préciser';
     // Vrai organisateur (champ groups de l'API AP), sinon le groupe du flux
     const organisateur = evenement.groups?.[0]?.name || groupe.nom;
+    // Groupes locaux suivis qui participent (groupsAttendees ∩ groupes suivis)
+    const nomsSuivis = new Set(GROUPES.map((g) => g.nom));
+    const participants = (evenement.groupsAttendees || []).map((g) => g.name).filter((n) => nomsSuivis.has(n));
 
     const embed = new EmbedBuilder()
       .setColor(0xe02b2b)
@@ -84,6 +87,7 @@ function installerRelaisAp(client) {
       .setURL(`https://actionpopulaire.fr/evenements/${evenement.id}/`)
       .addFields(
         { name: 'Organisé par', value: organisateur, inline: true },
+        ...(participants.length ? [{ name: '👥 Participants (locaux)', value: participants.join(', '), inline: true }] : []),
         { name: 'Quand ?', value: `<t:${Math.floor(debut / 1000)}:F>\nJusqu'à <t:${Math.floor(fin / 1000)}:t>`, inline: true },
         { name: 'Où ?', value: lieu, inline: true },
         { name: 'Inscrit·es', value: libelleCompteur({ oui: [], peutetre: [], non: [] }), inline: true },
