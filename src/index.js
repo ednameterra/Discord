@@ -61,6 +61,7 @@ const { demarrerServeurCallback, gererBoutonLier, gererBoutonDelier } = require(
 const { installerBrief } = require('./brief');
 
 const { installerRelaisCampagne } = require('./relais-campagne');
+const { installerPlanning } = require('./planning');
 
 
 
@@ -126,6 +127,8 @@ client.once(Events.ClientReady, (c) => {
   installerBrief(client);
 
   installerRelaisCampagne(client);
+
+  installerPlanning(client);
 
   demarrerServeurCallback();
 
