@@ -139,6 +139,18 @@ function installerRelaisAp(client) {
         } catch (error) {
           console.error(`Relais AP ${groupe.nom} échoué :`, error.message);
         }
+        // Événements REJOINTS par le groupe (non co-organisateur) : publiés aussi
+        try {
+          const repR = await fetch(
+            `https://actionpopulaire.fr/api/groupes/${groupe.id}/evenements-rejoints/`,
+            { headers: HEADERS },
+          );
+          if (repR.ok) {
+            for (const evt of await repR.json()) {
+              if (!actuels.has(evt.id)) actuels.set(evt.id, { groupe, evt });
+            }
+          }
+        } catch {}
       }
 
       // 2. Publication des événements nouveaux (à venir seulement)
