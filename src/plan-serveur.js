@@ -117,6 +117,7 @@ module.exports = {
         { nom: 'comptes-rendus', sujet: 'Comptes rendus des réunions — un CR par message, rien d’autre', ecriture: 'lecture' },
         { nom: 'agenda', sujet: 'Agenda des événements à venir (relais automatique Action Populaire)', ecriture: 'lecture',
         },
+        { nom: 'planning', sujet: 'Planning campagne 2027 : 6 périodes + jalons légaux ⚖ avec rappels automatiques J-7/J-1/J et récap hebdo' },
       ],
     },
     {
