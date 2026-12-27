@@ -73,21 +73,26 @@ async function collecterEvenements(cleCible) {
 
   for (const groupe of GROUPES) {
     try {
-      const reponse = await fetch(
-        `https://actionpopulaire.fr/api/groupes/${groupe.id}/evenements/`,
-        { headers: HEADERS },
-      );
-      if (!reponse.ok) continue;
-      for (const evt of await reponse.json()) {
-        ajouter(
-          evt.id,
-          evt.name,
-          evt.startTime,
-          'ap',
-          evt.location?.shortAddress || evt.location?.name,
-          `https://actionpopulaire.fr/evenements/${evt.id}/`,
-          evt.endTime,
-        );
+      // Flux AP réels (vus dans le front) : a-venir + passes (paginé) + evenements (fallback)
+      for (const flux of ['evenements/a-venir/', 'evenements/passes/?page_size=100', 'evenements/']) {
+        try {
+          const reponse = await fetch(
+            `https://actionpopulaire.fr/api/groupes/${groupe.id}/${flux}`,
+            { headers: HEADERS },
+          );
+          if (!reponse.ok) continue;
+          for (const evt of await reponse.json()) {
+            ajouter(
+              evt.id,
+              evt.name,
+              evt.startTime,
+              'ap',
+              evt.location?.shortAddress || evt.location?.name,
+              `https://actionpopulaire.fr/evenements/${evt.id}/`,
+              evt.endTime,
+            );
+          }
+        } catch {}
       }
       // Événements rejoints par le groupe (non co-organisateur)
       const repR = await fetch(
