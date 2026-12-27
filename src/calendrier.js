@@ -71,7 +71,7 @@ async function collecterEvenements(cleCible) {
     liste.push({ id: cleId, name, debut: d.getTime(), fin: fin ? new Date(fin).getTime() : null, type, lieu: lieu || '', url: url || '' });
   };
 
-  for (const groupe of GROUPES) {
+  await Promise.all(GROUPES.map(async (groupe) => {
     try {
       // Flux AP réels (vus dans le front) : a-venir + passes (paginé) + evenements (fallback)
       for (const flux of ['evenements/a-venir/', 'evenements/passes/?page_size=100', 'evenements/']) {
@@ -115,7 +115,7 @@ async function collecterEvenements(cleCible) {
         } catch {
       // un groupe indisponible ne bloque pas l'agenda
     }
-  }
+  }));
 
   try {
     const manuelles = JSON.parse(fs.readFileSync(path.join('data', 'ap-fiches-manuelles.json'), 'utf8'));
@@ -305,6 +305,7 @@ function installerCalendrier(client) {
   client.on(Events.InteractionCreate, async (interaction) => {
     try {
       if (interaction.isButton() && interaction.customId.startsWith('cal:')) {
+        await interaction.deferUpdate();
         const memo = chargerMemo();
         const [y, m] = (memo.mois || cleMois(new Date())).split('-').map(Number);
         let ny = y;
@@ -318,6 +319,7 @@ function installerCalendrier(client) {
         memo.mois = cle;
         sauverMemo(memo);
       } else if (interaction.isStringSelectMenu() && interaction.customId === 'cal:jours') {
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
         const memo = chargerMemo();
         const cle = memo.mois || cleMois(new Date());
         const jour = Number(interaction.values[0]);
@@ -328,9 +330,8 @@ function installerCalendrier(client) {
           (e) =>
             `${emojiPour(e)} **${e.name}** — <t:${Math.floor(e.debut / 1000)}:F>${e.lieu ? ` · ${e.lieu}` : ''}${e.url ? ` · [lien](${e.url})` : ''}`,
         );
-        await interaction.reply({
+        await interaction.editReply({
           content: lignes.length ? lignes.join('\n').slice(0, 2000) : 'Rien ce jour-là.',
-          flags: MessageFlags.Ephemeral,
         });
       }
     } catch (error) {
