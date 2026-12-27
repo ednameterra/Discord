@@ -56,9 +56,14 @@ function emojiPour(e) {
   return '📅';
 }
 
+// Cache mémoire 60 s : les clics successifs sur l'agenda sont instantanés
+let cacheCles = { cle: null, liste: [], ts: 0 };
+const CACHE_TTL = 60 * 1000;
+
 // Événements d'un mois donné (« YYYY-MM », heure de Paris) : flux AP des groupes,
 // fiches manuelles (/fiche-ap) et formations (/formation).
 async function collecterEvenements(cleCible) {
+  if (cacheCles.cle === cleCible && Date.now() - cacheCles.ts < CACHE_TTL) return cacheCles.liste;
   const liste = [];
   const vus = new Set();
 
@@ -95,24 +100,16 @@ async function collecterEvenements(cleCible) {
           }
         } catch {}
       }));
-      // Événements rejoints par le groupe (non co-organisateur)
-      const repR = await fetch(
+      // Événements rejoints par le groupe (non co-organisateur), en parallèle aussi
+      await fetch(
         `https://actionpopulaire.fr/api/groupes/${groupe.id}/evenements-rejoints/`,
         { headers: HEADERS },
-      );
-      if (repR.ok) {
+      ).then(async (repR) => {
+        if (!repR.ok) return;
         for (const evt of await repR.json()) {
-          ajouter(
-            evt.id,
-            evt.name,
-            evt.startTime,
-            'ap',
-            evt.location?.shortAddress || evt.location?.name,
-            `https://actionpopulaire.fr/evenements/${evt.id}/`,
-            evt.endTime,
-          );
+          ajouter(evt.id, evt.name, evt.startTime, 'ap', evt.location?.shortAddress || evt.location?.name, `https://actionpopulaire.fr/evenements/${evt.id}/`, evt.endTime);
         }
-      }
+      }).catch(() => {});
         } catch {
       // un groupe indisponible ne bloque pas l'agenda
     }
@@ -133,6 +130,7 @@ async function collecterEvenements(cleCible) {
   } catch {}
 
   liste.sort((a, b) => a.debut - b.debut);
+  cacheCles = { cle: cleCible, liste, ts: Date.now() };
   return liste;
 }
 
