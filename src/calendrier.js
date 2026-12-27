@@ -340,6 +340,13 @@ function installerCalendrier(client) {
 
   const timer = setInterval(verifier, 5 * 60 * 1000); // toutes les 5 min : nouvel événement = repost immédiat
   verifier();
+  // Préchauffer le cache : mois en cours + suivant, pour des clics instantanés
+  (async () => {
+    const maintenant = new Date();
+    const cleActuelle = cleMois(maintenant);
+    const suivant = new Date(Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth() + 1, 1));
+    await Promise.all([cleActuelle, cleMois(suivant)].map((c) => collecterEvenements(c).catch(() => {})));
+  })();
   console.log(`Agenda calendrier interactif actif (vérification toutes les 5 min, salon ${salonId}).`);
   return () => clearInterval(timer);
 }
