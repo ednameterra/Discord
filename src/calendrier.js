@@ -72,6 +72,8 @@ async function collecterEvenements(cleCible) {
     const d = new Date(debut);
     if (Number.isNaN(d.getTime())) return;
     if (cleMois(d) !== cleCible) return;
+    // Filtre circo Aude (11) : ignore les événements rejoints hors département (ex: Aube 10)
+    if (type === 'ap' && lieu && !/\b11\d{3}\b/.test(lieu)) return;
     const cleId = String(id);
     if (vus.has(cleId)) return;
     vus.add(cleId);
