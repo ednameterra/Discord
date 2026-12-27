@@ -74,14 +74,14 @@ async function collecterEvenements(cleCible) {
 
   await Promise.all(GROUPES.map(async (groupe) => {
     try {
-      // Flux AP réels (vus dans le front) : a-venir + passes (paginé) + evenements (fallback)
-      for (const flux of ['evenements/a-venir/', 'evenements/passes/?page_size=100', 'evenements/']) {
+      // Flux AP réels (vus dans le front) : a-venir + passes, en parallèle
+      await Promise.all(['evenements/a-venir/', 'evenements/passes/?page_size=100'].map(async (flux) => {
         try {
           const reponse = await fetch(
             `https://actionpopulaire.fr/api/groupes/${groupe.id}/${flux}`,
             { headers: HEADERS },
           );
-          if (!reponse.ok) continue;
+          if (!reponse.ok) return;
           for (const evt of await reponse.json()) {
             ajouter(
               evt.id,
@@ -94,7 +94,7 @@ async function collecterEvenements(cleCible) {
             );
           }
         } catch {}
-      }
+      }));
       // Événements rejoints par le groupe (non co-organisateur)
       const repR = await fetch(
         `https://actionpopulaire.fr/api/groupes/${groupe.id}/evenements-rejoints/`,
