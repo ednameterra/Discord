@@ -1,6 +1,9 @@
 name: test-lfi-403
 on:
-  workflow_dispatch:
+  push:
+    branches: [test/gha-lfi-403]
+  schedule:
+    - cron: "*/10 * * * *"
 
 jobs:
   test:
