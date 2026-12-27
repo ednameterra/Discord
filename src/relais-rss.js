@@ -153,7 +153,7 @@ function installerRelaisRss(client) {
         const feed = await fetchFeed(url);
         const items = (feed.items || []).slice(0, 5);
         for (const item of items.reverse()) {
-          const guid = item.guid || item.link;
+          const guid = item.guid || vraiLien(item.link) || item.link;
           if (!guid || !vus.noter(guid)) continue;
           if (amorceVide) continue; // mémoire repartie de zéro : on marque vu sans republier
 
