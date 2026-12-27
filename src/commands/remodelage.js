@@ -61,7 +61,7 @@ module.exports = {
         ows.push({ id: modo.id, allow: [PermissionFlagsBits.ViewChannel] });
       }
       // Le bot doit VOIR les catégories privées pour ne pas les dupliquer aux runs suivants
-      ows.push({ id: botId, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] });
+      ows.push({ id: botId, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.PinMessages] });
       return ows;
     }
 
@@ -90,11 +90,11 @@ module.exports = {
         if (modo) {
           ows.push({ id: modo.id, allow: [PermissionFlagsBits.SendMessages] });
         }
-        ows.push({ id: botId, allow: [PermissionFlagsBits.SendMessages] });
+        ows.push({ id: botId, allow: [PermissionFlagsBits.SendMessages, PermissionFlagsBits.PinMessages] });
       } else {
         // Salon ordinaire : garantir simplement que le bot peut y écrire
         // (les salons créés à la main n'ont pas d'overwrite bot sinon).
-        ows.push({ id: botId, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] });
+        ows.push({ id: botId, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.PinMessages] });
       }
       return ows;
     }
