@@ -30,7 +30,12 @@ async function fetchFeed(url) {
   if (url.includes('r.jina.ai')) headers['x-return-format'] = 'html';
   const reponse = await fetch(url, { headers });
   if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
-  return parser.parseString(await reponse.text());
+  const brut = (await reponse.text()).trimStart();
+  // Garde-fou : si le proxy renvoie une page challenge (Cloudflare « Just a moment… »),
+  // on ne tente pas de parser — on extrait à partir du vrai début XML.
+  const debut = brut.search(/<\?xml|<rss[ >]|<feed[ >]/i);
+  if (debut === -1) throw new Error('contenu non XML (page challenge ?)');
+  return parser.parseString(brut.slice(debut));
 }
 
 
