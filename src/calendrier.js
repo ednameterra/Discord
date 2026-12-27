@@ -58,7 +58,7 @@ function emojiPour(e) {
 
 // Cache mémoire 60 s : les clics successifs sur l'agenda sont instantanés
 let cacheCles = { cle: null, liste: [], ts: 0 };
-const CACHE_TTL = 60 * 1000;
+const CACHE_TTL = 5 * 60 * 1000;
 
 // Événements d'un mois donné (« YYYY-MM », heure de Paris) : flux AP des groupes,
 // fiches manuelles (/fiche-ap) et formations (/formation).
@@ -343,9 +343,11 @@ function installerCalendrier(client) {
   // Préchauffer le cache : mois en cours + suivant, pour des clics instantanés
   (async () => {
     const maintenant = new Date();
-    const cleActuelle = cleMois(maintenant);
-    const suivant = new Date(Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth() + 1, 1));
-    await Promise.all([cleActuelle, cleMois(suivant)].map((c) => collecterEvenements(c).catch(() => {})));
+    const mois = [];
+    for (let decalage = -1; decalage <= 2; decalage++) {
+      mois.push(cleMois(new Date(Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth() + decalage, 1))));
+    }
+    await Promise.all(mois.map((c) => collecterEvenements(c).catch(() => {})));
   })();
   console.log(`Agenda calendrier interactif actif (vérification toutes les 5 min, salon ${salonId}).`);
   return () => clearInterval(timer);
