@@ -61,14 +61,14 @@ async function collecterEvenements(cleCible) {
   const liste = [];
   const vus = new Set();
 
-  const ajouter = (id, name, debut, type, lieu, url) => {
+  const ajouter = (id, name, debut, type, lieu, url, fin) => {
     const d = new Date(debut);
     if (Number.isNaN(d.getTime())) return;
     if (cleMois(d) !== cleCible) return;
     const cleId = String(id);
     if (vus.has(cleId)) return;
     vus.add(cleId);
-    liste.push({ id: cleId, name, debut: d.getTime(), type, lieu: lieu || '', url: url || '' });
+    liste.push({ id: cleId, name, debut: d.getTime(), fin: fin ? new Date(fin).getTime() : null, type, lieu: lieu || '', url: url || '' });
   };
 
   for (const groupe of GROUPES) {
@@ -86,6 +86,7 @@ async function collecterEvenements(cleCible) {
           'ap',
           evt.location?.shortAddress || evt.location?.name,
           `https://actionpopulaire.fr/evenements/${evt.id}/`,
+          evt.endTime,
         );
       }
       // Événements rejoints par le groupe (non co-organisateur)
@@ -102,6 +103,7 @@ async function collecterEvenements(cleCible) {
             'ap',
             evt.location?.shortAddress || evt.location?.name,
             `https://actionpopulaire.fr/evenements/${evt.id}/`,
+            evt.endTime,
           );
         }
       }
@@ -227,7 +229,9 @@ async function synchroniserEvenementsNatifs(guild, evenements, memo) {
         name: e.name.slice(0, 100),
         scheduledStartTime: new Date(e.debut),
         privacyLevel: GuildScheduledEventPrivacyLevel.GuildOnly,
-        entityType: GuildScheduledEventEntityType.EXTERNAL,
+        entityType: GuildScheduledEventEntityType.External,
+        channelId: null,
+        scheduledEndTime: new Date(e.fin || (e.debut + 2 * 3600 * 1000)),
         entityMetadata: { location: (e.lieu || 'En ligne').slice(0, 100) },
         description: `${e.lieu ? `📍 ${e.lieu}\n` : ''}${e.url ? `🔗 ${e.url}` : ''}`.slice(0, 1000),
       });
