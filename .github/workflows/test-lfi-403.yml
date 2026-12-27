@@ -1,0 +1,19 @@
+name: test-lfi-403
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test LFI.fr depuis runner GitHub
+        run: |
+          echo "IP du runner:"
+          curl -s ifconfig.me
+          echo ""
+          echo "=== lafranceinsoumise.fr ==="
+          curl -s -o /dev/null -w "%{http_code}\n" -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" https://lafranceinsoumise.fr/ --max-time 20
+          echo "=== lafranceinsoumise.fr/feed/ ==="
+          curl -s -o /dev/null -w "%{http_code}\n" -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" https://lafranceinsoumise.fr/feed/ --max-time 20
+          echo "=== contenu feed (300 car) ==="
+          curl -s -A "Mozilla/5.0" https://lafranceinsoumise.fr/feed/ --max-time 20 | head -c 300
