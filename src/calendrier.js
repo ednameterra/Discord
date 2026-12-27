@@ -26,6 +26,7 @@ const MAX_EVENEMENTS_NATIFS = 25;
 const CLE_MOIS = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' });
 const MOIS = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', month: 'long', year: 'numeric' });
 const JOUR_NUM = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric' });
+const JOUR_MOIS = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'short' });
 
 const cleMois = (d) => CLE_MOIS.format(d); // « 2026-12 »
 
@@ -212,7 +213,7 @@ function composantsPour(evenements) {
           .setPlaceholder('📆 Voir les événements d’un jour…')
           .addOptions(
             jours.map((j) => ({
-              label: `${j} — ${parJour[j].length} événement${parJour[j].length > 1 ? 's' : ''}`,
+              label: `${JOUR_MOIS.format(new Date(parJour[j][0].debut))} — ${parJour[j].length} événement${parJour[j].length > 1 ? 's' : ''}`.slice(0, 100),
               value: String(j),
               emoji: emojiPour(parJour[j][0]),
             })),
