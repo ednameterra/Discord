@@ -46,6 +46,18 @@ function imageIndigne(url) {
   return /s\.w\.org\/images\/core\/emoji|\/emoji\/|1x1\.spacer|pixel[^\\/]*\.gif|\/spacer\.gif/i.test(url);
 }
 
+// Décode le vrai lien de l'article quand le flux passe par un redirecteur
+// (Bing News apiclick.aspx?url=..., Google News rss/articles/...).
+function vraiLien(lien) {
+  if (!lien) return lien;
+  try {
+    const u = new URL(lien);
+    const p = u.searchParams.get('url');
+    if (p && /^https?:\/\//.test(p)) return p;
+  } catch {}
+  return lien;
+}
+
 function extraireDuFlux(item) {
   if (item.enclosure?.url && (item.enclosure.type || '').startsWith('image/') && !imageIndigne(item.enclosure.url)) {
     return item.enclosure.url;
@@ -141,19 +153,20 @@ function installerRelaisRss(client) {
         const feed = await fetchFeed(url);
         const items = (feed.items || []).slice(0, 5);
         for (const item of items.reverse()) {
-          const guid = item.guid || item.link;
+          const guid = item.guid || vraiLien(item.link) || item.link;
           if (!guid || !vus.noter(guid)) continue;
           if (amorceVide) continue; // mémoire repartie de zéro : on marque vu sans republier
 
+          const lienArticle = vraiLien(item.link);
           const embed = new EmbedBuilder()
             .setColor(0xe02b2b)
             .setTitle(item.title || 'Actualité')
-            .setURL(item.link)
+            .setURL(lienArticle)
             .setDescription((item.contentSnippet || item.content || '').slice(0, 300))
             .setFooter({ text: feed.title || url })
             .setTimestamp(new Date(item.isoDate || Date.now()));
 
-          const image = await extraireImage(item);
+          const image = await extraireImage({ ...item, link: lienArticle });
           if (image) {
             embed.setImage(image);
           }
