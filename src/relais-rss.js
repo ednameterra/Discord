@@ -11,7 +11,7 @@ const parser = new Parser({
     'Accept-Language': 'fr-FR,fr;q=0.9',
   },
   customFields: {
-    item: ['media:content', 'media:thumbnail', 'media:group', 'content:encoded', 'content:encoded#'],
+    item: ['media:content', 'media:thumbnail', 'media:group', 'content:encoded', 'content:encoded#', 'News:Image'],
   },
 });
 
@@ -59,6 +59,8 @@ function vraiLien(lien) {
 }
 
 function extraireDuFlux(item) {
+  // News:Image (flux Bing) : image servie par Bing, toujours dispo, prioritaire
+  if (item['News:Image'] && !imageIndigne(item['News:Image'])) return item['News:Image'];
   if (item.enclosure?.url && (item.enclosure.type || '').startsWith('image/') && !imageIndigne(item.enclosure.url)) {
     return item.enclosure.url;
   }
