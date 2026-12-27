@@ -57,13 +57,14 @@ function emojiPour(e) {
 }
 
 // Cache mémoire 60 s : les clics successifs sur l'agenda sont instantanés
-let cacheCles = { cle: null, liste: [], ts: 0 };
+const cacheCles = new Map(); // cle mois -> { liste, ts }
 const CACHE_TTL = 5 * 60 * 1000;
 
 // Événements d'un mois donné (« YYYY-MM », heure de Paris) : flux AP des groupes,
 // fiches manuelles (/fiche-ap) et formations (/formation).
 async function collecterEvenements(cleCible) {
-  if (cacheCles.cle === cleCible && Date.now() - cacheCles.ts < CACHE_TTL) return cacheCles.liste;
+  const hit = cacheCles.get(cleCible);
+  if (hit && Date.now() - hit.ts < CACHE_TTL) return hit.liste;
   const liste = [];
   const vus = new Set();
 
@@ -130,7 +131,8 @@ async function collecterEvenements(cleCible) {
   } catch {}
 
   liste.sort((a, b) => a.debut - b.debut);
-  cacheCles = { cle: cleCible, liste, ts: Date.now() };
+  cacheCles.set(cleCible, { liste, ts: Date.now() });
+  if (cacheCles.size > 24) cacheCles.delete(cacheCles.keys().next().value); // plafond
   return liste;
 }
 
