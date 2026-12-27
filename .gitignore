@@ -169,6 +169,9 @@ data/
 # Exports du serveur (données personnelles des membres — ne pas commiter)
 exports/
 
+# Dossier local Oracle (clé SSH privée, exe, .env local — JAMAIS commiter)
+Oracle/
+
 # Config locale
 config.json
 config.local.json
