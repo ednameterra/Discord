@@ -316,7 +316,7 @@ function installerCalendrier(client) {
         if (interaction.customId === 'cal:now') { const c = cleMois(new Date()).split('-').map(Number); ny = c[0]; nm = c[1]; }
         const cle = `${ny}-${String(nm).padStart(2, '0')}`;
         const evenements = await collecterEvenements(cle);
-        await interaction.update({ embeds: [construireEmbed(evenements, cle)], components: composantsPour(evenements) });
+        await interaction.editReply({ embeds: [construireEmbed(evenements, cle)], components: composantsPour(evenements) });
         memo.mois = cle;
         sauverMemo(memo);
       } else if (interaction.isStringSelectMenu() && interaction.customId === 'cal:jours') {
